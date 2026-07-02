@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-An extracted Angular feature module — a WYSIWYG HTML editor (`HtmlEditorModule`) — **not a standalone Angular workspace**. There is no `package.json`, `angular.json`, `node_modules`, or test runner config in this directory, so build/lint/test commands cannot be run from here. The module is designed to be dropped into a host Angular application; all tooling commands (`ng build`, `ng test`, etc.) must be run from that host app's root.
+An Angular 21 workspace being built as a portfolio demo around an extracted WYSIWYG HTML editor module. The original Angular 14 sources live in `legacy/` (reference only, will be deleted at the end of the port); the ported code goes to `src/app/editor/`. Build/serve/test from this directory: `npm start`, `npm run build`. NOTE: this file will be fully rewritten at the end of the port (Task 7); mid-port, trust the plan in docs/superpowers/plans/ over the architecture sections below.
 
 Expected host-app dependencies (imports that resolve only inside the host):
 - `SharedMaterialModule` from `src/app/shared-module/shared/shared.module` (host-app path)

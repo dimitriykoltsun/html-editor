@@ -46,3 +46,4 @@ Thumbs.db
 # Superpowers and Serena
 .superpowers/
 .serena/
+.playwright-mcp/
