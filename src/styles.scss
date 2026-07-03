@@ -37,3 +37,11 @@ body {
   height: 100%;
 }
 /* You can add global styles to this file, and also import other style files */
+
+/* Demo shell: the editor's toolbar is position:fixed by design (it filled
+   the whole viewport in its original app). In the demo it must not cover
+   the page header, so make it sticky within the editor's own flow. */
+app-html-editor .html-editor--head {
+  position: sticky;
+  top: 0;
+}

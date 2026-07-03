@@ -1,24 +1,17 @@
-import { Component, EventEmitter, Input, OnInit, Output, ViewEncapsulation } from '@angular/core';
+import { Component, input, output } from '@angular/core';
+import { SafeHtmlPipe } from '../safe-html.pipe';
 
 @Component({
   selector: 'app-preview',
   templateUrl: './preview.component.html',
   styleUrls: ['./preview.component.scss'],
-  standalone: false,
+  imports: [SafeHtmlPipe],
 })
-export class PreviewComponent implements OnInit {
-  @Input() content: any = ''; 
-  @Output() closePrev = new EventEmitter;
-
-  constructor() { }
-
-  ngOnInit(): void {
-    console.log(this.content, 'cccc');
-    
-  }
+export class PreviewComponent {
+  content = input<string>('');
+  closePrev = output<void>();
 
   back() {
-    this.closePrev.emit(false);
+    this.closePrev.emit();
   }
-
 }

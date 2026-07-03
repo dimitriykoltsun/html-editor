@@ -9,12 +9,17 @@ import {
   QueryList,
   ViewChildren,
   ViewEncapsulation,
+  inject,
+  signal,
 } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
 import interact from 'interactjs';
+import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { HtmlEditorDialogComponent } from '../html-editor-dialog/html-editor-dialog.component';
+import { ClickOutsideDirective } from '../click-outside.directive';
+import { PreviewComponent } from '../preview/preview.component';
 
 @Component({
   selector: 'app-html-editor',
@@ -28,13 +33,18 @@ import { HtmlEditorDialogComponent } from '../html-editor-dialog/html-editor-dia
     },
   ],
   encapsulation: ViewEncapsulation.None,
-  standalone: false,
+  imports: [
+    CommonModule,
+    MatButtonModule,
+    ClickOutsideDirective,
+    PreviewComponent,
+  ],
 })
 export class HtmlEditorComponent
   implements OnInit, AfterViewInit, ControlValueAccessor
 {
   content: string = '';
-  previewState: boolean = false;
+  previewState = signal(false);
 
   @ViewChild('editableContainer', { static: true })
   editableContainer!: ElementRef;
@@ -78,15 +88,14 @@ export class HtmlEditorComponent
       landscape: 1587,
     },
   ];
-  selectedPaperFormat = this.paperFormatList[0];
-  cropFormat = 'portrait';
+  selectedPaperFormat = signal(this.paperFormatList[0]);
+  cropFormat = signal<'portrait' | 'landscape'>('portrait');
   selectedItem: any;
-  showTableConstructor: any;
+  showTableConstructor = signal(false);
 
-  showParagraphFormat: any;
-  showDrbFontColor: any;
-  showDrbBackgroundColor: any;
-  showLayoutDrb: any;
+  showParagraphFormat = signal(false);
+  showDrbFontColor = signal(false);
+  showDrbBackgroundColor = signal(false);
 
   tableCount = 0;
 
@@ -178,22 +187,22 @@ export class HtmlEditorComponent
       tag: 'h6',
     },
   ];
-  selectedParagraphFormat: any;
+  selectedParagraphFormat = signal<any>(null);
 
-  currentFontWeight: any;
-  currentItalic: any;
-  currentUnderLine: any;
-  currentStrikeThrough: any;
-  currentJustifyLeft: any;
-  currentJustifyCenter: any;
-  currentJustifyRight: any;
-  currentOrderedList: any;
-  currentUnorderedList: any;
-  currentColour: any;
-  currentBackColour: any;
+  currentFontWeight = signal(false);
+  currentItalic = signal(false);
+  currentUnderLine = signal(false);
+  currentStrikeThrough = signal(false);
+  currentJustifyLeft = signal(false);
+  currentJustifyCenter = signal(false);
+  currentJustifyRight = signal(false);
+  currentOrderedList = signal(false);
+  currentUnorderedList = signal(false);
+  currentColour = signal('');
+  currentBackColour = signal('');
 
-  showDrbFontFamily = false;
-  selectedFontFamily: any;
+  showDrbFontFamily = signal(false);
+  selectedFontFamily = signal<any>(null);
   heightHeader = 0;
   heightFooter = 0;
 
@@ -222,8 +231,8 @@ export class HtmlEditorComponent
     },
   ];
 
-  showDrbFontSize = false;
-  selectedFontSize = { lable: '16px', value: '4' };
+  showDrbFontSize = signal(false);
+  selectedFontSize = signal<any>({ lable: '16px', value: '4' });
   fontSizeList = [
     {
       lable: '10px',
@@ -409,11 +418,8 @@ export class HtmlEditorComponent
       </div>
     </div>`;
 
-  constructor(
-    private chRef: ChangeDetectorRef,
-    private dialog: MatDialog,
-    public route: ActivatedRoute,
-  ) {}
+  private chRef = inject(ChangeDetectorRef);
+  private dialog = inject(MatDialog);
 
   private formatDate(d: Date = new Date()): string {
     const pad = (n: number) => String(n).padStart(2, '0');
@@ -426,8 +432,6 @@ export class HtmlEditorComponent
   }
 
   ngOnInit() {
-    this.route.queryParams.subscribe((routeParams) => {});
-
     let self = this;
 
     this.editableContainer.nativeElement.addEventListener(
@@ -451,6 +455,13 @@ export class HtmlEditorComponent
       <div type="break" contenteditable="false"></div>
       <div class="html-editor--inside-container" style="height:${this.style.height}" contenteditable="true">${this.content}</div>
     `;
+
+    this.editableContainer.nativeElement.addEventListener('input', () => {
+      this.content = this.editableContainer.nativeElement.querySelector(
+        '.html-editor--inside-container'
+      )?.innerHTML ?? '';
+      this.propagateChange(this.content);
+    });
 
     this.editableContainer.nativeElement.addEventListener(
       'click',
@@ -638,7 +649,7 @@ export class HtmlEditorComponent
       let styles = window.getComputedStyle(target);
       self.fontSizeList.forEach((element: any) => {
         if (element.label == styles.fontSize) {
-          self.selectedFontSize = element;
+          self.selectedFontSize.set(element);
         }
       });
     }
@@ -667,27 +678,27 @@ export class HtmlEditorComponent
 
     self.paragraphFormatList.forEach((format) => {
       if (formatBlock === format.tag) {
-        self.selectedParagraphFormat = format;
+        self.selectedParagraphFormat.set(format);
       }
     });
 
     self.fontFamilyList.forEach((format) => {
       if (fontName === format.value) {
-        self.selectedFontFamily = format;
+        self.selectedFontFamily.set(format);
       }
     });
 
-    self.currentFontWeight = fontWeight === 'true';
-    self.currentItalic = italic === 'true';
-    self.currentUnderLine = underLine === 'true';
-    self.currentStrikeThrough = strikeThrough === 'true';
-    self.currentJustifyCenter = justifyCenter === 'true';
-    self.currentJustifyLeft = justifyLeft === 'true';
-    self.currentOrderedList = currentOrderedList === 'true';
-    self.currentUnorderedList = currentUnorderedList === 'true';
-    self.currentJustifyRight = justifyRight === 'true';
-    self.currentColour = colour;
-    self.currentBackColour = backColour;
+    self.currentFontWeight.set(fontWeight === 'true');
+    self.currentItalic.set(italic === 'true');
+    self.currentUnderLine.set(underLine === 'true');
+    self.currentStrikeThrough.set(strikeThrough === 'true');
+    self.currentJustifyCenter.set(justifyCenter === 'true');
+    self.currentJustifyLeft.set(justifyLeft === 'true');
+    self.currentOrderedList.set(currentOrderedList === 'true');
+    self.currentUnorderedList.set(currentUnorderedList === 'true');
+    self.currentJustifyRight.set(justifyRight === 'true');
+    self.currentColour.set(colour);
+    self.currentBackColour.set(backColour);
   }
 
   moveCarret(element: any, flag?: any) {
@@ -696,9 +707,6 @@ export class HtmlEditorComponent
       typeof document.createRange != 'undefined'
     ) {
       var range = document.createRange();
-      console.log(element, 'elementelement');
-      console.log(range, 'rrr');
-
       range.selectNodeContents(element);
       range.collapse(false);
       var sel = window.getSelection();
@@ -920,7 +928,7 @@ export class HtmlEditorComponent
       </div> <div contenteditable="true" class="html-editor--inside-container"></div>`;
 
       document.execCommand('insertHTML', false, tableHTML);
-      this.showTableConstructor = false;
+      this.showTableConstructor.set(false);
     } else {
       let tempParseArr = existTable.getAttribute('id')!.split('table_resize_');
       id = tempParseArr[tempParseArr.length - 1];
@@ -4175,9 +4183,15 @@ export class HtmlEditorComponent
   }
 
   writeValue(value: any) {
-    if (value) {
-      this.content = value;
-      this.propagateChange(value);
+    this.content = value ?? '';
+    // NgModel delivers the initial value after ngAfterViewInit has already
+    // built the editable DOM, so sync it here as well. Forms never echo
+    // view-originated changes back into writeValue, so this cannot loop.
+    const inside = this.editableContainer?.nativeElement?.querySelector(
+      '.html-editor--inside-container'
+    );
+    if (inside) {
+      inside.innerHTML = this.content;
     }
   }
 
@@ -4522,6 +4536,10 @@ export class HtmlEditorComponent
     this.checkLiTag(this.editableContainer.nativeElement);
   }
 
+  exec(command: string, value: string = '') {
+    document.execCommand(command, false, value);
+  }
+
   checkBlockCol(table: any, rowCount: any) {
     let self = this;
     self.minRowIndex = 0;
@@ -4641,17 +4659,17 @@ export class HtmlEditorComponent
   insertList(type: any) {
     switch (type) {
       case 'num':
-        this.currentUnorderedList = false;
+        this.currentUnorderedList.set(false);
         document.execCommand('insertOrderedList', false, null as any);
         break;
       case 'dot':
-        this.currentOrderedList = false;
+        this.currentOrderedList.set(false);
         document.execCommand('insertUnorderedList', false, null as any);
         break;
       default:
         break;
     }
-    this.setFontSize(this.selectedFontSize.value);
+    this.setFontSize(this.selectedFontSize().value);
   }
 
   catchDrop(event: any) {
@@ -5231,7 +5249,7 @@ export class HtmlEditorComponent
   }
 
   showPreview() {
-    this.previewState = true;
+    this.previewState.set(true);
     let innerHTML = this.clearAttrAndClasses(this.editableContainer.nativeElement.innerHTML);
     let dummyDiv = document.createElement('div');
     dummyDiv.innerHTML = innerHTML;
@@ -5243,7 +5261,7 @@ export class HtmlEditorComponent
   }
 
   closePreview() {
-    this.previewState = false;
+    this.previewState.set(false);
   }
 
   clearAttrAndClasses(innerHTML: any) {
@@ -5322,8 +5340,8 @@ export class HtmlEditorComponent
   }
 
   back() {
-    if (this.previewState) {
-      this.previewState = false;
+    if (this.previewState()) {
+      this.previewState.set(false);
     } else {
       history.back();
     }

@@ -1,22 +1,20 @@
-import { Component, OnInit, Output, EventEmitter} from '@angular/core';
+import { Component, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialogModule } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 
 @Component({
   selector: 'app-html-editor-dialog',
   templateUrl: './html-editor-dialog.component.html',
   styleUrls: ['./html-editor-dialog.component.scss'],
-  standalone: false,
+  imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
 })
-export class HtmlEditorDialogComponent implements OnInit {
+export class HtmlEditorDialogComponent {
   imgURL: string = '';
 
-  @Output() buttonClick = new EventEmitter();
-
-  constructor() { }
-
-  ngOnInit(): void {
-
-  }
+  buttonClick = output<string>();
 
   onButtonClick() {
     this.buttonClick.emit('');
