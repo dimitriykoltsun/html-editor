@@ -287,10 +287,7 @@
         (click)="openDialog()"
         gloss="Upload image"
       >
-        <i
-          style="pointer-events: none; position: absolute"
-          class="material-icons html-editor--tooltip"
-        >
+        <i class="material-icons html-editor--tooltip html-editor--icon-overlay">
           insert_photo
         </i>
       </button>
@@ -479,15 +476,11 @@
       </button>
     </div>
   </div>
-  <div
-    class="p-grid p-jc-center"
-    style="background-color: #f3f3f3; flex-grow: 1; padding: 1rem 1rem 4.7rem; margin-top: 35px"
-  >
+  <div class="html-editor--canvas-area">
     <div class="html-editor--edit-wrap-outer">
       <div
         class="html-editor--edit-wrap drop-target"
         id="edit-wrap"
-        style="min-height: 28.5cm"
         droppable="true"
         [ngStyle]="{ width: selectedPaperFormat()[cropFormat()] + 'cm' }"
         contenteditable="false"
@@ -496,18 +489,14 @@
         (dragover)="allowDrop($event)"
       >
         <div contenteditable="false"></div>
-        <div
-          contenteditable="true"
-          class="html-editor--inside-container"
-          style="flex-grow: 1"
-        ></div>
+        <div contenteditable="true" class="html-editor--inside-container"></div>
       </div>
     </div>
-    <div class="p-2" style="margin-left: 16px; background-color: #fff; min-width: 300px">
-      <h4 class="mb-4 pl-2">Fields</h4>
+    <div class="html-editor--fields-panel">
+      <h4>Fields</h4>
       @for (field of fieldsList; track field) {
         <div
-          class="flex p-2 field-btn"
+          class="field-btn"
           (dragstart)="catchDrop(field); showFieldBox(true)"
           (dragend)="showFieldBox(false)"
           draggable="true"
@@ -515,7 +504,7 @@
           <span class="material-symbols-outlined">
             {{ field.icon }}
           </span>
-          <div class="ml-2">
+          <div>
             {{ field.name }}
           </div>
         </div>
