@@ -520,7 +520,12 @@
   </div>
 }
 @if (previewState()) {
-  <app-preview [content]="content" (closePrev)="closePreview()">
+  <app-preview
+    [content]="content"
+    [paperFormat]="selectedPaperFormat()"
+    [orientation]="cropFormat()"
+    (closePrev)="closePreview()"
+  >
     <div preview></div>
   </app-preview>
 }

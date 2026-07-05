@@ -1,3 +1,4 @@
 <div class="preview-wrap">
-    <div class="content" [innerHTML]="content() | safeHtml:true"></div>
+    <div class="preview-measure" #measureHost aria-hidden="true"></div>
+    <div class="preview-pages" #pagesHost></div>
 </div>

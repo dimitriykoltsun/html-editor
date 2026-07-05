@@ -11,6 +11,7 @@ import {
   ViewEncapsulation,
   inject,
   signal,
+  effect,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -20,6 +21,12 @@ import { MatDialog } from '@angular/material/dialog';
 import { HtmlEditorDialogComponent } from '../html-editor-dialog/html-editor-dialog.component';
 import { ClickOutsideDirective } from '../click-outside.directive';
 import { PreviewComponent } from '../preview/preview.component';
+import { PAGE_GAP_PX, PAGE_PADDING_PX, computePageMetrics } from '../pagination/page-metrics';
+import { BlockBox, computePages } from '../pagination/paginate';
+import {
+  PAGE_BOUNDARY_CLASS,
+  stripPaginationArtifacts,
+} from '../pagination/strip-pagination';
 
 @Component({
   selector: 'app-html-editor',
@@ -84,12 +91,17 @@ export class HtmlEditorComponent
     {
       title: 'Format A3',
       name: 'A3',
-      portrait: 1123,
-      landscape: 1587,
+      portrait: 29.7,
+      landscape: 42,
     },
   ];
   selectedPaperFormat = signal(this.paperFormatList[0]);
   cropFormat = signal<'portrait' | 'landscape'>('portrait');
+  private paperFormatChanged = effect(() => {
+    this.selectedPaperFormat();
+    this.cropFormat();
+    this.schedulePageBoundaries();
+  });
   selectedItem: any;
   showTableConstructor = signal(false);
 
@@ -156,6 +168,13 @@ export class HtmlEditorComponent
       key: 'f__reference',
       id: 8,
     },
+    {
+      name: 'Page number',
+      type: 'PageNumber',
+      icon: 'tag',
+      key: 'f__page',
+      id: 9,
+    },
   ];
   paragraphFormatList = [
     {
@@ -205,6 +224,10 @@ export class HtmlEditorComponent
   selectedFontFamily = signal<any>(null);
   heightHeader = 0;
   heightFooter = 0;
+  private pageBoundaryTimer: ReturnType<typeof setTimeout> | null = null;
+  private headerFooterDirty = false;
+  private mastersObserver: MutationObserver | null = null;
+  private hfResizeActive = false;
 
   fontFamilyList = [
     {
@@ -457,9 +480,11 @@ export class HtmlEditorComponent
     `;
 
     this.editableContainer.nativeElement.addEventListener('input', () => {
-      this.content = this.editableContainer.nativeElement.querySelector(
-        '.html-editor--inside-container'
-      )?.innerHTML ?? '';
+      const raw =
+        this.editableContainer.nativeElement.querySelector(
+          '.html-editor--inside-container'
+        )?.innerHTML ?? '';
+      this.content = stripPaginationArtifacts(raw);
       this.propagateChange(this.content);
     });
 
@@ -569,66 +594,61 @@ export class HtmlEditorComponent
     let wrapperOuter = document.getElementsByClassName(
       'html-editor--edit-wrap-outer'
     )[0];
-    function outputsize(event: any) {
-      setTimeout(() => {
-        let wrapHeight = event[0].target.offsetHeight;
-        let breakHeight = 0;
-        let i;
-        if (wrapHeight > 1122.5) {
-          i =
-            (wrapHeight - 1122.5) /
-            (1122.5 - 60 - self.heightFooter - self.heightHeader);
-          i++;
-        } else {
-          i = wrapHeight / 1122.5;
-        }
-        i = Math.floor(i);
-        let breakList = document.getElementsByClassName(
-          'html-editor--page-break-indicator'
-        );
-        if (breakList && breakList.length) {
-          let l = breakList.length;
-          for (let index = 1; index <= l; index++) {
-            let element = document.querySelector(
-              `.html-editor--page-break-indicator[break-count='${index}']`
-            );
-            let breakCount = element!.getAttribute('break-count');
-            if ((breakCount as any) > i) {
-              element!.remove();
-            }
-          }
-        }
-        for (let index = 0; index < breakList.length; index++) {
-          const element = breakList[index];
-          let breakCount = element.getAttribute('break-count');
-          if ((breakCount as any) > i) {
-          }
-        }
-        for (let index = 1; index <= i; index++) {
-          let pageBreak: any = document.querySelector(
-            `.html-editor--page-break-indicator[break-count='${index}']`
-          );
-          if (pageBreak) {
-            pageBreak.remove();
-          }
-
-          if (index === 1) {
-            breakHeight += 1122.5 - 20 - self.heightFooter;
-            pageBreak = `<div class="html-editor--page-break-indicator" break-count="${index}" style="top:${breakHeight}px">Page break</div>`;
-            wrapperOuter.insertAdjacentHTML('beforeend', pageBreak);
-          } else {
-            breakHeight +=
-              1122.5 - 20 - self.heightFooter - self.heightHeader - 20 - 20;
-            pageBreak = `<div class="html-editor--page-break-indicator" break-count="${index}" style="top:${breakHeight}px">Page break</div>`;
-            wrapperOuter.insertAdjacentHTML('beforeend', pageBreak);
-          }
-        }
-      }, 0);
-    }
-
-    let resizeObs = new ResizeObserver(outputsize);
-    resizeObs.unobserve(wrapperOuter);
+    const resizeObs = new ResizeObserver(() => self.schedulePageBoundaries());
     resizeObs.observe(wrapperOuter);
+
+    // Синхронизация клонов: правки в мастер-блоках header/footer могут не менять
+    // высоту (тогда ResizeObserver молчит) — ловим их MutationObserver'ом.
+    const isOwnBoundaryNode = (node: Node): boolean =>
+      node instanceof Element && node.classList.contains(PAGE_BOUNDARY_CLASS);
+    const containsMaster = (node: Node): boolean =>
+      node instanceof Element &&
+      (node.id === 'html-editor--header-block' ||
+        node.id === 'html-editor--footer-block' ||
+        !!node.querySelector(
+          '#html-editor--header-block, #html-editor--footer-block'
+        ));
+    this.mastersObserver = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        const target =
+          mutation.target instanceof Element
+            ? mutation.target
+            : mutation.target.parentElement;
+        if (!target || target.closest(`.${PAGE_BOUNDARY_CLASS}`)) {
+          continue; // мутации внутри наших собственных клонов
+        }
+        if (
+          target.closest('#html-editor--header-block, #html-editor--footer-block')
+        ) {
+          self.headerFooterDirty = true;
+          self.schedulePageBoundaries();
+          return;
+        }
+        // Добавление/удаление целого мастер-блока: mutation.target — контейнер
+        // (#edit-wrap), closest() выше его не поймает — сканируем сами узлы.
+        const changedNodes = [
+          ...Array.from(mutation.addedNodes),
+          ...Array.from(mutation.removedNodes),
+        ];
+        for (const node of changedNodes) {
+          if (isOwnBoundaryNode(node)) {
+            continue; // наши собственные клоны/разделители
+          }
+          if (containsMaster(node)) {
+            self.headerFooterDirty = true;
+            self.schedulePageBoundaries();
+            return;
+          }
+        }
+      }
+    });
+    this.mastersObserver.observe(this.editableContainer.nativeElement, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    });
+    this.setupHeaderFooterCloneEditing();
     this.clickOutsideElement();
     this.chRef.detectChanges();
   }
@@ -641,6 +661,330 @@ export class HtmlEditorComponent
         return this.findLastElement(nodes, ++index);
       }
     }
+  }
+
+  schedulePageBoundaries() {
+    if (this.pageBoundaryTimer) {
+      clearTimeout(this.pageBoundaryTimer);
+    }
+    this.pageBoundaryTimer = setTimeout(() => this.renderPageBoundaries(), 150);
+  }
+
+  renderPageBoundaries() {
+    const inside: HTMLElement | null =
+      this.editableContainer?.nativeElement?.querySelector(
+        '.html-editor--inside-container'
+      );
+    if (!inside) {
+      return;
+    }
+    // Редактор скрыт превью (display:none) — все замеры нулевые; пересчёт на
+    // них снёс бы разделители. После закрытия превью ResizeObserver сработает
+    // на возврате размеров и пересчитает заново.
+    if (this.previewState()) {
+      return;
+    }
+    const metrics = computePageMetrics(
+      this.selectedPaperFormat(),
+      this.cropFormat(),
+      this.heightHeader,
+      this.heightFooter
+    );
+
+    // Измеряем контентные блоки, вычитая высоту уже вставленных разделителей, —
+    // получаем координаты «сплошного» контента без мутации DOM.
+    const insideTop = inside.getBoundingClientRect().top;
+    const contentChildren: HTMLElement[] = [];
+    const blocks: BlockBox[] = [];
+    const currentBoundaryAfter: number[] = [];
+    let boundaryHeightAbove = 0;
+    for (const el of Array.from(inside.children) as HTMLElement[]) {
+      if (el.classList.contains(PAGE_BOUNDARY_CLASS)) {
+        boundaryHeightAbove += el.getBoundingClientRect().height;
+        currentBoundaryAfter.push(contentChildren.length - 1);
+        continue;
+      }
+      const rect = el.getBoundingClientRect();
+      // margin-top включается в бокс блока: в сплошном потоке смежные маргины
+      // схлопнуты, но у первого блока страницы (внутри листа/после разделителя)
+      // маргин рендерится целиком — без учёта страница переполняется.
+      const marginTop = parseFloat(getComputedStyle(el).marginTop) || 0;
+      contentChildren.push(el);
+      blocks.push({
+        top: rect.top - insideTop - boundaryHeightAbove - marginTop,
+        height: rect.height + marginTop,
+      });
+    }
+
+    const pages = computePages(blocks, metrics);
+    const desired = pages.slice(0, -1).map((page) => page.endIndex);
+
+    // Полотно всегда занимает целое число листов: недостающую высоту последней
+    // страницы добирает min-height, мастер-footer прижат к низу листа (SCSS).
+    this.editableContainer.nativeElement.style.minHeight = `${
+      pages.length * metrics.pageHeightPx + (pages.length - 1) * PAGE_GAP_PX
+    }px`;
+
+    // Позиции не изменились и мастера не правились — выходим: это гасит
+    // петлю ResizeObserver, которую вызывает наша же вставка разделителей.
+    // Дополнительно сверяем общее число разделителей в поддереве: вложенный
+    // (вставленный из буфера обмена) .html-editor--page-boundary не учитывается
+    // измерением выше (оно смотрит только на прямых детей), но должен быть
+    // удалён — поэтому при расхождении принудительно уходим на перестройку.
+    if (
+      !this.headerFooterDirty &&
+      desired.join() === currentBoundaryAfter.join() &&
+      inside.querySelectorAll(`.${PAGE_BOUNDARY_CLASS}`).length ===
+        currentBoundaryAfter.length
+    ) {
+      this.fillPageNumbers(inside);
+      this.mastersObserver?.takeRecords();
+      return;
+    }
+    this.headerFooterDirty = false;
+
+    inside
+      .querySelectorAll(`.${PAGE_BOUNDARY_CLASS}`)
+      .forEach((el) => el.remove());
+    desired.forEach((index, pageIdx) => {
+      // Недобор контентной области страницы компенсируется padding-top
+      // разделителя, чтобы зазор лёг ровно на границе листа.
+      const slice = pages[pageIdx];
+      const pageTop = blocks[slice.startIndex]?.top ?? 0;
+      const shortfall = Math.max(
+        0,
+        metrics.contentHeightPx - (slice.endOffsetPx - pageTop)
+      );
+      contentChildren[index].insertAdjacentElement(
+        'afterend',
+        this.buildPageBoundary(shortfall)
+      );
+    });
+    this.fillPageNumbers(inside);
+    // Наши собственные мутации не должны выглядеть правкой мастеров.
+    this.mastersObserver?.takeRecords();
+  }
+
+  private buildPageBoundary(shortfallPx: number): HTMLElement {
+    const boundary = document.createElement('div');
+    boundary.className = PAGE_BOUNDARY_CLASS;
+    boundary.setAttribute('contenteditable', 'false');
+    // Сверху: недобор контента + нижний отступ текущего листа;
+    // снизу: верхний отступ следующего листа.
+    boundary.style.paddingTop = `${shortfallPx + PAGE_PADDING_PX}px`;
+    boundary.style.paddingBottom = `${PAGE_PADDING_PX}px`;
+
+    const footer = document.getElementById('html-editor--footer-block');
+    if (footer) {
+      boundary.appendChild(this.buildHeaderFooterClone(footer));
+    }
+    const gap = document.createElement('div');
+    gap.className = 'html-editor--page-gap';
+    boundary.appendChild(gap);
+
+    const header = document.getElementById('html-editor--header-block');
+    if (header) {
+      boundary.appendChild(this.buildHeaderFooterClone(header));
+    }
+    return boundary;
+  }
+
+  // Клоны редактируемы: contenteditable-структура мастера сохраняется,
+  // правки зеркалятся через syncHeaderFooterInstances().
+  private buildHeaderFooterClone(master: HTMLElement): HTMLElement {
+    const clone = master.cloneNode(true) as HTMLElement;
+    clone.removeAttribute('id');
+    clone.classList.add('html-editor--page-boundary-clone');
+    clone.setAttribute('data-hf-clone', master.getAttribute('type') ?? '');
+    clone.style.removeProperty('border'); // рамка выделения мастера не копируется
+    clone.style.removeProperty('width'); // инлайновая ширина мастера не тиражируется
+    clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+    // Маркеры-грипы (marker-b/marker-t) остаются: ресайз работает на любой
+    // копии. Вырезается только панель действий — она синглтон.
+    clone
+      .querySelectorAll(
+        '.html-editor--header-actions, .html-editor--footer-actions'
+      )
+      .forEach((el) => el.remove());
+    return clone;
+  }
+
+  // Правка в любой копии колонтитула зеркалится в мастер и остальные копии.
+  // Синхронизируются только регионы .html-editor--content с отличающимся
+  // содержимым — узлы нетронутых регионов (чипы с id и слушателями) не
+  // пересоздаются.
+  private syncHeaderFooterInstances(source: HTMLElement) {
+    const type = source.getAttribute('data-hf-clone');
+    if (type !== 'header' && type !== 'footer') {
+      return;
+    }
+    const master = document.getElementById(`html-editor--${type}-block`);
+    const targets = [
+      master,
+      ...(Array.from(
+        document.querySelectorAll(`[data-hf-clone="${type}"]`)
+      ) as HTMLElement[]),
+    ].filter((el): el is HTMLElement => !!el && el !== source);
+
+    const sourceRegions = source.querySelectorAll('.html-editor--content');
+    for (const target of targets) {
+      const targetRegions = target.querySelectorAll('.html-editor--content');
+      sourceRegions.forEach((region, i) => {
+        const targetRegion = targetRegions[i];
+        if (targetRegion && targetRegion.innerHTML !== region.innerHTML) {
+          targetRegion.innerHTML = region.innerHTML;
+        }
+      });
+    }
+    const inside: HTMLElement | null =
+      this.editableContainer?.nativeElement?.querySelector(
+        '.html-editor--inside-container'
+      );
+    if (inside) {
+      this.fillPageNumbers(inside);
+    }
+    // Программная синхронизация не должна выглядеть правкой мастера.
+    this.mastersObserver?.takeRecords();
+  }
+
+  // Реальные номера страниц во всех экземплярах колонтитулов: мастер-header —
+  // страница 1, мастер-footer — последняя; клоны на стыке k — страницы k и k+1.
+  private fillPageNumbers(inside: HTMLElement) {
+    const boundaries = Array.from(
+      inside.querySelectorAll(`:scope > .${PAGE_BOUNDARY_CLASS}`)
+    );
+    const total = boundaries.length + 1;
+    const write = (el: Element, text: string) => {
+      if (el.textContent !== text) {
+        el.textContent = text;
+      }
+    };
+    const setNumbers = (root: Element | null, page: number) => {
+      if (!root) {
+        return;
+      }
+      root
+        .querySelectorAll('.pageNumber')
+        .forEach((el) => write(el, String(page)));
+      root
+        .querySelectorAll('.totalPages')
+        .forEach((el) => write(el, String(total)));
+      root
+        .querySelectorAll('[data-page-number]')
+        .forEach((el) => write(el, `${page} / ${total}`));
+    };
+    setNumbers(document.getElementById('html-editor--header-block'), 1);
+    setNumbers(document.getElementById('html-editor--footer-block'), total);
+    boundaries.forEach((boundary, i) => {
+      setNumbers(boundary.querySelector('[data-hf-clone="footer"]'), i + 1);
+      setNumbers(boundary.querySelector('[data-hf-clone="header"]'), i + 2);
+    });
+  }
+
+  // Интерактивность копий колонтитулов: синхронное редактирование, панель
+  // инструментов на копии с фокусом, ресайз высоты на любой копии.
+  private setupHeaderFooterCloneEditing() {
+    const self = this;
+    const host: HTMLElement = this.editableContainer.nativeElement;
+
+    host.addEventListener('input', (event: Event) => {
+      const instance = (event.target as Element | null)?.closest?.(
+        '[data-hf-clone]'
+      );
+      if (instance) {
+        self.syncHeaderFooterInstances(instance as HTMLElement);
+      }
+    });
+
+    // Панель инструментов — единственный экземпляр, на кликнутой копии.
+    // Её действия оперируют мастером (по id); копии подтянут изменения
+    // через MutationObserver-пересборку.
+    host.addEventListener('click', (event: Event) => {
+      const instance = (event.target as Element | null)?.closest?.(
+        '[data-hf-clone]'
+      ) as HTMLElement | null;
+      if (!instance) {
+        return;
+      }
+      const type = instance.getAttribute('data-hf-clone');
+      if (type !== 'header' && type !== 'footer') {
+        return;
+      }
+      const id = `html-editor--${type}-block`;
+      document.getElementById(`actions-${id}`)?.remove();
+      instance.style.setProperty('border', 'dashed 1px #c0c0c0');
+      self.showLayoutsOptionsHeader(id, type, instance);
+      // Перенос панели мог мутировать мастер — это служебное действие.
+      self.mastersObserver?.takeRecords();
+    });
+
+    // Клик вне колонтитулов — убрать панель и рамку с копий.
+    document.addEventListener('mousedown', (event: Event) => {
+      const target = event.target as Element | null;
+      if (
+        target?.closest?.(
+          '[data-hf-clone], #html-editor--header-block, #html-editor--footer-block'
+        )
+      ) {
+        return;
+      }
+      document
+        .querySelectorAll(`.${PAGE_BOUNDARY_CLASS} [id^="actions-"]`)
+        .forEach((el) => el.remove());
+      document.querySelectorAll('[data-hf-clone]').forEach((el) => {
+        (el as HTMLElement).style.removeProperty('border');
+      });
+    });
+
+    // Ресайз высоты на любой копии: interactjs с селектором (делегирование
+    // покрывает пересоздаваемые клоны). Высота применяется и к мастеру,
+    // остальные копии подхватывают её при пересборке после конца drag'а.
+    const wireCloneResize = (type: 'header' | 'footer') => {
+      interact(`[data-hf-clone="${type}"]`).resizable({
+        edges: {
+          top: type === 'footer',
+          bottom: type === 'header',
+          left: false,
+          right: false,
+        },
+        listeners: {
+          start() {
+            self.hfResizeActive = true;
+          },
+          // Во время драга меняется только сама копия: рост мастера сдвигал бы
+          // копию под курсором, interactjs пересчитывал бы высоту от новой
+          // позиции — обратная связь разгоняла все копии «на максимум».
+          move(event: any) {
+            event.target.style.minHeight = `${event.rect.height}px`;
+          },
+          // Итоговая высота применяется к мастеру один раз; пересборка
+          // разделителей разнесёт её по остальным копиям.
+          end(event: any) {
+            self.hfResizeActive = false;
+            const finalHeight = event.rect.height;
+            const masterEl = document.getElementById(
+              `html-editor--${type}-block`
+            );
+            if (masterEl) {
+              masterEl.style.minHeight = `${finalHeight}px`;
+            }
+            if (type === 'header') {
+              self.heightHeader = finalHeight;
+            } else {
+              self.heightFooter = finalHeight;
+            }
+            self.headerFooterDirty = true;
+            self.schedulePageBoundaries();
+          },
+        },
+        modifiers: [
+          interact.modifiers.restrictSize({ min: { width: 20, height: 20 } }),
+        ],
+        inertia: true,
+      });
+    };
+    wireCloneResize('header');
+    wireCloneResize('footer');
   }
 
   checkSelection(target?: any) {
@@ -2398,6 +2742,8 @@ export class HtmlEditorComponent
           `html-editor--${blockType}-block`
         );
         element!.style.setProperty('border', 'dashed 1px #c0c0c0');
+        // Рамка выделения — служебная мутация, не правка мастера.
+        self.mastersObserver?.takeRecords();
         if (
           !self.findHTMLElementById(
             `html-editor--${blockType}-block`,
@@ -2502,6 +2848,8 @@ export class HtmlEditorComponent
                 return false;
               });
             }
+            // Снятие рамки/панели — служебные мутации, не правка мастера.
+            self.mastersObserver?.takeRecords();
           },
         });
       }
@@ -3006,6 +3354,17 @@ export class HtmlEditorComponent
         }
         if (self.clickOutsideList.length) {
           self.clickOutsideList.map((item) => {
+            // Копии колонтитулов — тот же логический элемент, что и мастер:
+            // клик в копии header не «снаружи» мастера header (иначе панель
+            // инструментов на копии закрывалась бы этим же кликом).
+            if (
+              (item.elementId === 'html-editor--header-block' &&
+                event.target.closest?.('[data-hf-clone="header"]')) ||
+              (item.elementId === 'html-editor--footer-block' &&
+                event.target.closest?.('[data-hf-clone="footer"]'))
+            ) {
+              return;
+            }
             if (!item.element.contains(event.target)) {
               if (item.parentElement) {
                 if (!item.parentElement.contains(event.target)) {
@@ -3597,9 +3956,18 @@ export class HtmlEditorComponent
     }
   }
 
-  showLayoutsOptionsHeader(id: any, type: any) {
+  // host — экземпляр колонтитула, в который вставляется панель (копия на
+  // стыке страниц); по умолчанию мастер. Действия панели всегда оперируют
+  // мастером — копии обновляются пересборкой разделителей.
+  showLayoutsOptionsHeader(id: any, type: any, host?: HTMLElement) {
     this.selectedLayoutId = id;
     let layout = this.findHTMLElementById(`html-editor--${type}-block`, id);
+    const panelHost = host ?? layout;
+    // Панель — единственный экземпляр: открытую на другой копии переносим.
+    const existingPanel = document.getElementById(`actions-${id}`);
+    if (existingPanel && panelHost && !panelHost.contains(existingPanel)) {
+      existingPanel.remove();
+    }
     let self = this;
     let buttonsWrap = `
     <div class="html-editor--${type}-actions p-d-flex p-ai-center over-index" id="actions-${id}" contenteditable="false">
@@ -3645,10 +4013,12 @@ export class HtmlEditorComponent
     let block = document.getElementById(`actions-${id}`);
     if (!block) {
       if (type === 'header') {
-        layout!.insertAdjacentHTML('beforeend', buttonsWrap);
+        panelHost!.insertAdjacentHTML('beforeend', buttonsWrap);
       } else {
-        layout!.insertAdjacentHTML('afterbegin', buttonsWrap);
+        panelHost!.insertAdjacentHTML('afterbegin', buttonsWrap);
       }
+      // Вставка панели — служебная мутация, не правка мастера.
+      self.mastersObserver?.takeRecords();
       let contentColor;
       contentColor = layout!.style.background;
       if (contentColor) {
@@ -3709,6 +4079,8 @@ export class HtmlEditorComponent
               } else {
                 self.heightFooter = 0;
               }
+              self.headerFooterDirty = true;
+              self.schedulePageBoundaries();
               let btn = document.getElementById(`html-editor--${btnType}-btn`);
               btn!.classList.remove('active');
               break;
@@ -4183,7 +4555,7 @@ export class HtmlEditorComponent
   }
 
   writeValue(value: any) {
-    this.content = value ?? '';
+    this.content = stripPaginationArtifacts(value ?? '');
     // NgModel delivers the initial value after ngAfterViewInit has already
     // built the editable DOM, so sync it here as well. Forms never echo
     // view-originated changes back into writeValue, so this cannot loop.
@@ -4202,12 +4574,6 @@ export class HtmlEditorComponent
   }
 
   registerOnTouched() {}
-
-  onDomChange(event: any): void {
-    if (event && event.length) {
-      this.propagateChange(this.editableContainer.nativeElement.innerHTML);
-    }
-  }
 
   findHTMLElementById(className: any, id: any) {
     let element: any = null;
@@ -5119,7 +5485,9 @@ export class HtmlEditorComponent
           ) {
             let padding = targetId === 'html-editor--header-block' ? 40 : 20;
             if (event.rect.height > childHeight! + padding) {
-              target.style.width = event.rect.width + 'px';
+              // Ширину не трогаем: ресайз колонтитулов только вертикальный, а
+              // запись измеренной внешней ширины в style.width при content-box
+              // и full-bleed маргинах раздувала блок на 42px за каждый drag.
               target.style.minHeight = event.rect.height + 'px';
               if (targetId === 'html-editor--header-block') {
                 self.heightHeader = event.rect.height;
@@ -5250,7 +5618,9 @@ export class HtmlEditorComponent
 
   showPreview() {
     this.previewState.set(true);
-    let innerHTML = this.clearAttrAndClasses(this.editableContainer.nativeElement.innerHTML);
+    let innerHTML = stripPaginationArtifacts(
+      this.clearAttrAndClasses(this.editableContainer.nativeElement.innerHTML)
+    );
     let dummyDiv = document.createElement('div');
     dummyDiv.innerHTML = innerHTML;
     let headerChips = dummyDiv.querySelectorAll('[header-var]');
@@ -5320,6 +5690,9 @@ export class HtmlEditorComponent
         case 'f__company':
           innerText = 'Google';
 
+          break;
+        case 'f__page':
+          innerText = '<span data-page-number>1</span>';
           break;
 
         default:
