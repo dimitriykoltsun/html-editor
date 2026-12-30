@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # a newer commit stops the checks of a pull request, but never a deployment
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   NG_CLI_ANALYTICS: 'false'
@@ -40,4 +41,25 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
+      # GitHub Pages serves the site from /<repository name>/
+      - run: npm run build -- --base-href "/${{ github.event.repository.name }}/"
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name == 'push'
+        with:
+          path: dist/html-editor/browser
+
+  deploy:
+    name: Live demo
+    if: github.event_name == 'push'
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -3,6 +3,8 @@
 A document editor for the browser, built by hand with Angular 21. It shows real A4 and A3
 pages while you type and saves the result as PDF or Word. No editor library is used.
 
+**[Open the live demo](https://dimitriykoltsun.github.io/html-editor/)**
+
 ![The editor with a two-page document: page thumbnails, a table being edited and the settings panel](docs/screenshots/editor.png)
 
 ## Features
