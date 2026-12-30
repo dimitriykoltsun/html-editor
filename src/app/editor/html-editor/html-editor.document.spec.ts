@@ -94,6 +94,20 @@ describe('HtmlEditorComponent: сохранность документа', () =>
       expect(cell.classList).toContain('active');
     });
 
+    it('помечает заголовки таблицы, пока её меняют', async () => {
+      const table = await insertTable();
+      const roles = () =>
+        Array.from(table.rows, (row) => Array.from(row.cells, (cell) => cell.getAttribute('role')));
+      expect(roles()).toEqual([['columnheader', 'columnheader'], [null, null]]);
+
+      component.runTableAction('header-row');
+      component.runTableAction('header-column');
+      component.runTableAction('row-below');
+      await settle();
+      expect(roles()).toEqual([['rowheader', null], ['rowheader', null], ['rowheader', null]]);
+      expect(model().match(/role="rowheader"/g)).toHaveLength(3);
+    });
+
     it('меняет ручки столбцов в следующем кадре, а не внутри ResizeObserver', async () => {
       const original = globalThis.ResizeObserver;
       const observed: { callback: ResizeObserverCallback; target: Element }[] = [];

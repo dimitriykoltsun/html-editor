@@ -43,6 +43,7 @@ import {
   HEADER_BLOCK_ID,
   PAGE_BOUNDARY_CLASS,
   cleanDocumentHtml,
+  markHeaderCells,
   serializeDocument,
   splitDocument,
 } from '../document/document-html';
@@ -806,6 +807,7 @@ export class HtmlEditorComponent
   /** Передаёт документ форме, если он действительно изменился. */
   private commitChange() {
     clearTimeout(this.commitTimer);
+    markHeaderCells(this.editableContainer.nativeElement);
     const html = serializeDocument(this.editableContainer.nativeElement);
     if (html === this.content) {
       return;

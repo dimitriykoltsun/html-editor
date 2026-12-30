@@ -80,7 +80,7 @@ describe('cleanDocumentHtml', () => {
       '</tr></tbody></table>';
     expect(cleanDocumentHtml(html)).toBe(
       '<table class="table header-row"><tbody><tr>' +
-        '<td class="html-editor--hide-top">1</td><td>2</td>' +
+        '<td class="html-editor--hide-top" role="columnheader">1</td><td role="columnheader">2</td>' +
         '</tr></tbody></table>'
     );
   });
@@ -99,6 +99,32 @@ describe('cleanDocumentHtml', () => {
 
   it('не трогает слово active в тексте', () => {
     expect(cleanDocumentHtml('<p>active</p>')).toBe('<p>active</p>');
+  });
+});
+
+describe('заголовки таблиц для программ чтения с экрана', () => {
+  const roles = (cls: string, attrs = '') => {
+    const template = document.createElement('template');
+    template.innerHTML = cleanDocumentHtml(
+      `<table class="${cls}"><tbody><tr><td${attrs}>a</td><td>b</td></tr><tr><td>c</td><td${attrs}>d</td></tr></tbody></table>`
+    );
+    return Array.from(template.content.querySelectorAll('td'), (cell) => cell.getAttribute('role'));
+  };
+
+  it('строка заголовков', () => {
+    expect(roles('table header-row')).toEqual(['columnheader', 'columnheader', null, null]);
+  });
+
+  it('столбец заголовков', () => {
+    expect(roles('table header-column')).toEqual(['rowheader', null, 'rowheader', null]);
+  });
+
+  it('строка и столбец вместе', () => {
+    expect(roles('table header-row header-column')).toEqual(['columnheader', 'columnheader', 'rowheader', null]);
+  });
+
+  it('снимает устаревшую разметку', () => {
+    expect(roles('table', ' role="columnheader"')).toEqual([null, null, null, null]);
   });
 });
 

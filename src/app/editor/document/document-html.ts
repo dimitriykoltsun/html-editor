@@ -132,11 +132,34 @@ function unwrapLists(root: ParentNode): void {
   }
 }
 
+/** Строку и столбец заголовков видно по цвету, а программам чтения с экрана нужна роль ячейки. */
+export function markHeaderCells(root: ParentNode): void {
+  root.querySelectorAll('table').forEach((table) => {
+    const headerRow = table.classList.contains('header-row');
+    const headerColumn = table.classList.contains('header-column');
+    Array.from(table.rows).forEach((row, r) =>
+      Array.from(row.cells).forEach((cell, c) => {
+        const role =
+          headerRow && r === 0 ? 'columnheader' : headerColumn && c === 0 ? 'rowheader' : null;
+        if (cell.getAttribute('role') === role) {
+          return;
+        }
+        if (role) {
+          cell.setAttribute('role', role);
+        } else {
+          cell.removeAttribute('role');
+        }
+      })
+    );
+  });
+}
+
 function cleanNodes(root: ParentNode): void {
   root.querySelectorAll(SERVICE_SELECTOR).forEach((el) => el.remove());
   // Раньше поле можно было уронить на ручку высоты: оно пряталось внутри неё.
   root.querySelectorAll('.header-marker, .footer-marker').forEach((el) => el.replaceChildren());
   unwrapLists(root);
+  markHeaderCells(root);
   root.querySelectorAll('hr.break-page-line + hr.break-page-line').forEach((el) => el.remove());
   // Меню оставляют после себя пробельные узлы — без этого открытое и закрытое
   // меню выглядело бы правкой документа.
