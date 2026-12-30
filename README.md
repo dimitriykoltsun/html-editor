@@ -1,5 +1,7 @@
 # HTML Editor
 
+[![CI](https://github.com/dimitriykoltsun/html-editor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dimitriykoltsun/html-editor/actions/workflows/ci.yml)
+
 A document editor for the browser, built by hand with Angular 21. It shows real A4 and A3
 pages while you type and saves the result as PDF or Word. No editor library is used.
 
