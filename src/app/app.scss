@@ -17,8 +17,19 @@
     text-overflow: ellipsis;
   }
 
+  a {
+    align-self: baseline;
+  }
+
   @media (max-width: 767px) {
     p {
+      display: none;
+    }
+  }
+
+  // Рядом с кнопками на телефоне ссылка не помещается.
+  @media (max-width: 479px) {
+    a {
       display: none;
     }
   }
