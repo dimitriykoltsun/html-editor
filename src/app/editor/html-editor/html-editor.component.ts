@@ -3880,11 +3880,11 @@ export class HtmlEditorComponent
           innerText = this.formatDate();
           break;
         case 'f__reference':
-          innerText = '<a href="https://www.google.com">https://www.google.com</a>';
+          innerText = '<a href="https://example.com">https://example.com</a>';
 
           break;
         case 'f__location':
-          innerText = '1600 Amphitheatre Parkway, Mountain View, CA';
+          innerText = '12 Linden Street, Greenfield';
 
           break;
         case 'f__number':
@@ -3900,7 +3900,7 @@ export class HtmlEditorComponent
 
           break;
         case 'f__email':
-          innerText = 'ad_min@gmail.com';
+          innerText = 'anna@example.com';
 
           break;
         case 'f__time':
@@ -3908,7 +3908,7 @@ export class HtmlEditorComponent
 
           break;
         case 'f__company':
-          innerText = 'Google';
+          innerText = 'Linden Studio';
 
           break;
         case 'f__page':
