@@ -1,0 +1,39 @@
+<form role="dialog" aria-label="Export" (ngSubmit)="submit()">
+  <header>
+    <h2>Export</h2>
+    <button type="button" class="he-icon-btn" aria-label="Close export" (click)="closed.emit()">
+      <app-icon name="close" />
+    </button>
+  </header>
+  <fieldset>
+    <legend>Format</legend>
+    @for (format of formats; track format.kind) {
+      <label [class.on]="kind() === format.kind">
+        <input
+          type="radio"
+          name="format"
+          [value]="format.kind"
+          [checked]="kind() === format.kind"
+          (change)="kind.set(format.kind)"
+        />
+        <span>
+          <strong>{{ format.name }}</strong>
+          <small>{{ format.hint }}</small>
+        </span>
+      </label>
+    }
+  </fieldset>
+  <div class="actions">
+    <label class="file">
+      File name
+      <span>
+        <input type="text" class="he-input" name="name" autocomplete="off" [(ngModel)]="name" />
+        <span>.{{ kind() }}</span>
+      </span>
+    </label>
+    <button type="submit" class="he-primary">
+      {{ kind() === 'pdf' ? 'Download PDF' : 'Download Word file' }}
+    </button>
+    <button type="button" class="he-link" (click)="print.emit()">Print instead</button>
+  </div>
+</form>

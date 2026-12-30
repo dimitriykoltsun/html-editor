@@ -38,10 +38,123 @@ body {
 }
 /* You can add global styles to this file, and also import other style files */
 
-/* Demo shell: the editor's toolbar is position:fixed by design (it filled
-   the whole viewport in its original app). In the demo it must not cover
-   the page header, so make it sticky within the editor's own flow. */
-app-html-editor .html-editor--head {
-  position: sticky;
-  top: 0;
+/* Полосы прокрутки: страница, панель настроек, меню, широкий лист. Только для
+   мыши: на телефоне остаются системные, они не занимают места. */
+html {
+  --scroll-thumb: #6b827d;
+  --scroll-thumb-hover: #475c58;
+  --scroll-thumb-active: #0b6b5e;
+  --scroll-page-track: #d3dddb; // как фон вокруг листа (--he-canvas-bg)
+}
+
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-track {
+    margin: 3px;
+  }
+
+  // Полосу страницы Chrome красит по body, если правило подходит и ему.
+  :is(html, body)::-webkit-scrollbar,
+  :is(html, body)::-webkit-scrollbar-track {
+    background: var(--scroll-page-track);
+  }
+
+  // Прозрачная рамка держит отступ, а хватать можно за всю ширину полосы.
+  ::-webkit-scrollbar-thumb {
+    min-width: 40px;
+    min-height: 40px;
+    border: 3px solid transparent;
+    border-radius: 6px;
+    background: var(--scroll-thumb) content-box;
+
+    &:hover {
+      background-color: var(--scroll-thumb-hover);
+    }
+
+    &:active {
+      background-color: var(--scroll-thumb-active);
+    }
+  }
+
+  // Firefox: своих частей у полосы нет, только цвет и толщина. В Chrome эти
+  // свойства отключили бы правила выше.
+  @supports not selector(::-webkit-scrollbar) {
+    html {
+      scrollbar-color: var(--scroll-thumb) var(--scroll-page-track);
+    }
+
+    body {
+      scrollbar-color: var(--scroll-thumb) transparent;
+    }
+
+    body * {
+      scrollbar-width: thin;
+    }
+  }
+}
+
+/* Диалоги Angular Material — в цветах и шрифте редактора. Не на html: текст
+   документа берёт цвет и шрифт из темы, и они не должны измениться. */
+.cdk-overlay-container {
+  --mat-sys-primary: #0b6b5e;
+  --mat-sys-surface: #f6f9f8;
+  --mat-sys-surface-variant: #e4ecea;
+  --mat-sys-on-surface: #17302d;
+  --mat-sys-on-surface-variant: #475c58;
+  --mat-dialog-container-shape: 6px;
+
+  @each $style in (headline-small, body-large, body-medium, body-small, label-large) {
+    --mat-sys-#{$style}-font: 'Hanken Grotesk', sans-serif;
+  }
+}
+
+/* Печать (Save as PDF): печатаются только листы превью. Редактор в этот
+   момент скрыт ([hidden] на .html-editor--main-wrap), но правила ниже
+   страхуют и его. Размер бумаги (@page size) задаётся динамически из
+   printDocument() — здесь только геометрия и чистка обвязки. */
+@media print {
+  .html-editor--preview-bar,
+  .html-editor--main-wrap,
+  .preview-measure {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  app-preview {
+    zoom: 1 !important; // масштаб только для узкого экрана
+  }
+
+  app-preview .preview-wrap {
+    padding: 0 !important;
+    min-height: 0 !important;
+    min-width: 0 !important;
+    background: #fff !important;
+  }
+
+  app-preview .preview-pages {
+    gap: 0 !important;
+  }
+
+  app-preview .preview-page {
+    box-shadow: none !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  app-preview .preview-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
 }

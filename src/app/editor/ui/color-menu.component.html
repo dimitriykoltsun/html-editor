@@ -1,0 +1,127 @@
+<button
+  #trigger
+  #origin="cdkOverlayOrigin"
+  cdkOverlayOrigin
+  type="button"
+  aria-haspopup="dialog"
+  [class]="icon() ? 'he-icon-btn he-color-btn' : 'he-swatch'"
+  [class.he-no-fill]="!icon() && !value()"
+  [style.background]="icon() ? null : value() || null"
+  [attr.aria-label]="title()"
+  [attr.aria-expanded]="open()"
+  [title]="label()"
+  (click)="toggle()"
+>
+  @if (icon(); as name) {
+    <app-icon [name]="name" />
+    <i [class.empty]="!value()" [style.background]="value() || null"></i>
+  }
+</button>
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="open()"
+  [cdkConnectedOverlayPositions]="positions"
+  [cdkConnectedOverlayPush]="true"
+  [cdkConnectedOverlayViewportMargin]="8"
+  (attach)="focusPanel()"
+  (detach)="hide()"
+  (overlayOutsideClick)="onOutsideClick($event)"
+>
+  <div #panel class="menu" role="dialog" tabindex="-1" [attr.aria-label]="label()" (mousedown)="keepCaret($event)">
+    @if (none()) {
+      <button type="button" class="none" [attr.aria-pressed]="!value()" (click)="pick('')">
+        <span class="he-swatch he-no-fill"></span>{{ none() }}
+      </button>
+    }
+    <div class="grid" role="group" aria-label="Document colors">
+      @for (row of rows(); track $index) {
+        @for (color of row; track color.value) {
+          <button
+            type="button"
+            class="he-swatch"
+            [style.background]="color.value"
+            [attr.aria-label]="color.name"
+            [attr.aria-pressed]="isOn(color)"
+            [title]="color.name"
+            (click)="pick(color.value)"
+          ></button>
+        }
+      }
+    </div>
+    @if (recent().length) {
+      <p id="he-recent-colors">Recent</p>
+      <div class="grid" role="group" aria-labelledby="he-recent-colors">
+        @for (color of recent(); track color) {
+          <button
+            type="button"
+            class="he-swatch"
+            [style.background]="color"
+            [attr.aria-label]="'Recent ' + color"
+            [attr.aria-pressed]="color === value()"
+            [title]="color"
+            (click)="pick(color)"
+          ></button>
+        }
+      </div>
+    }
+
+    @if (custom()) {
+      <div class="custom">
+        <div
+          class="shade"
+          role="slider"
+          tabindex="0"
+          aria-label="Saturation and brightness"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="(hsv().s * 100).toFixed()"
+          [attr.aria-valuetext]="draft()"
+          [style.--hue]="hsv().h"
+          (pointerdown)="dragShade($event)"
+          (keydown)="moveShade($event)"
+        >
+          <i [style.left.%]="hsv().s * 100" [style.top.%]="100 - hsv().v * 100" [style.background]="draft()"></i>
+        </div>
+        <input
+          type="range"
+          class="hue"
+          min="0"
+          max="359"
+          aria-label="Hue"
+          [value]="hsv().h"
+          (input)="setHue($event)"
+        />
+        <div class="code">
+          <span class="he-swatch" [style.background]="draft()"></span>
+          <input
+            type="text"
+            class="he-input"
+            aria-label="Color code"
+            autocomplete="off"
+            spellcheck="false"
+            maxlength="7"
+            [value]="code()"
+            [attr.aria-invalid]="!isCode()"
+            (input)="typeCode($event)"
+            (keydown.enter)="applyCode()"
+          />
+          <button type="button" class="he-primary" [disabled]="!isCode()" (click)="applyCode()">Apply</button>
+        </div>
+      </div>
+    }
+    <div class="foot">
+      @if (!custom()) {
+        <button type="button" class="he-label-btn" (click)="showCustom()">
+          <app-icon name="plus" [size]="18" />Custom color
+        </button>
+      }
+      @if (canPickFromScreen) {
+        <button type="button" class="he-label-btn" (click)="pickFromScreen()">
+          <app-icon name="eyedropper" [size]="18" />Pick from screen
+        </button>
+      }
+    </div>
+  </div>
+</ng-template>

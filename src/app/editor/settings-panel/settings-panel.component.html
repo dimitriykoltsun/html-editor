@@ -1,0 +1,224 @@
+<aside class="html-editor--panel" aria-label="Settings" (mousedown)="keepCaret($event)">
+  <header
+    class="html-editor--panel-head"
+    appDragWindow="app-settings-panel"
+    [dragDisabled]="sheet()"
+    (detached)="undocked.emit()"
+  >
+    <div>
+      <h2>{{ title() }}</h2>
+      <p>{{ hint() }}</p>
+    </div>
+    @if (floating() && !sheet()) {
+      <button type="button" class="he-icon-btn" aria-label="Dock settings" title="Put back on the right" (click)="docked.emit()">
+        <app-icon name="dock" />
+      </button>
+    }
+    @if (!sheet()) {
+      <button type="button" class="he-icon-btn" aria-label="Minimize settings" title="Minimize" (click)="minimized.emit()">
+        <app-icon name="minimize" />
+      </button>
+    }
+    <button type="button" class="he-icon-btn" aria-label="Close settings" title="Close" (click)="closed.emit()">
+      <app-icon name="close" />
+    </button>
+  </header>
+
+  <div class="html-editor--panel-body">
+    @switch (context()) {
+      @case ('table') {
+        @if (table(); as state) {
+          <section>
+            <label class="he-check">
+              <input type="checkbox" [checked]="state.headerRow" (change)="tableAction.emit('header-row')" />
+              Header row
+            </label>
+            <label class="he-check">
+              <input type="checkbox" [checked]="state.headerColumn" (change)="tableAction.emit('header-column')" />
+              Header column
+            </label>
+            <div class="he-segments" role="group" aria-label="Table style">
+              @for (item of tableStyles; track item.value) {
+                <button
+                  type="button"
+                  [attr.aria-pressed]="state.style === item.value"
+                  (click)="tableStyleChange.emit(item.value)"
+                >
+                  {{ item.name }}
+                </button>
+              }
+            </div>
+          </section>
+          <section>
+            <h3>Rows and columns</h3>
+            <div class="he-pair">
+              @for (item of insertions; track item.action) {
+                <button type="button" class="he-btn" (click)="tableAction.emit(item.action)">
+                  <app-icon name="plus" [size]="16" />{{ item.name }}
+                </button>
+              }
+            </div>
+            <button type="button" class="he-btn" (click)="tableAction.emit('equal-columns')">
+              <app-icon name="columns" [size]="16" />Make columns equal
+            </button>
+          </section>
+          <section>
+            <h3>Selected cells</h3>
+            <div class="he-pair">
+              <button type="button" class="he-btn" [disabled]="!state.canMerge" (click)="tableAction.emit('merge')">
+                Merge
+              </button>
+              <button type="button" class="he-btn" [disabled]="!state.canSplit" (click)="tableAction.emit('split')">
+                Split
+              </button>
+            </div>
+            @if (!state.canMerge && !state.canSplit) {
+              <p class="he-mouse-hint">To merge, click one cell, then Shift-click another.</p>
+            }
+            <div class="he-field">
+              Fill
+              <app-color-menu label="Cell fill" none="No fill" [value]="state.fill" (picked)="fillChange.emit($event)" />
+            </div>
+            <div class="he-segments" role="group" aria-label="Cell borders">
+              @for (item of borders; track item.side) {
+                <button
+                  type="button"
+                  [attr.aria-label]="item.name"
+                  [title]="item.name"
+                  [attr.aria-pressed]="!state.hiddenBorders.includes(item.side)"
+                  (click)="borderToggle.emit(item.side)"
+                >
+                  <app-icon [name]="item.icon" />
+                </button>
+              }
+            </div>
+          </section>
+          <section>
+            <button type="button" class="he-btn he-danger" (click)="tableAction.emit('delete')">
+              <app-icon name="trash" [size]="16" />Delete table
+            </button>
+          </section>
+        }
+      }
+      @case ('text') {
+        @if (paragraph(); as state) {
+          <section>
+            <h3>{{ state.count > 1 ? state.count + ' paragraphs' : state.name }}</h3>
+            <div class="he-field">
+              Line height
+              <app-select label="Line height" [options]="lineHeights()" [value]="state.lineHeight" (picked)="lineHeightChange.emit($event)" />
+            </div>
+            <div class="he-field">
+              Space after
+              <app-select label="Space after" [options]="spaces()" [value]="state.spaceAfter" (picked)="spaceAfterChange.emit($event)" />
+            </div>
+            @if (state.canStartPage) {
+              <label class="he-check">
+                <input
+                  type="checkbox"
+                  [checked]="state.startsPage"
+                  (change)="startsPageChange.emit(checked($event))"
+                />
+                Start on a new page
+              </label>
+            }
+          </section>
+        }
+        <section>
+          <h3>Page</h3>
+          <div class="he-field">
+            Paper
+            <app-select label="Paper" [options]="paperOptions()" [value]="paper()" (picked)="paperChange.emit($event)" />
+          </div>
+          <div class="he-field">
+            Orientation
+            <app-select label="Orientation" [options]="orientations" [value]="orientation()" (picked)="orientationChange.emit($any($event))" />
+          </div>
+          <div class="he-field">
+            <label class="he-check">
+              <input
+                type="checkbox"
+                [checked]="hasHeader()"
+                (change)="headerFooterToggle.emit({ type: 'header', on: checked($event) })"
+              />
+              Header
+            </label>
+            @if (hasHeader()) {
+              <button type="button" class="he-link" aria-label="Edit header" (click)="headerFooterEdit.emit('header')">Edit</button>
+            }
+          </div>
+          <div class="he-field">
+            <label class="he-check">
+              <input
+                type="checkbox"
+                [checked]="hasFooter()"
+                (change)="headerFooterToggle.emit({ type: 'footer', on: checked($event) })"
+              />
+              Footer
+            </label>
+            @if (hasFooter()) {
+              <button type="button" class="he-link" aria-label="Edit footer" (click)="headerFooterEdit.emit('footer')">Edit</button>
+            }
+          </div>
+          @if (!sheet()) {
+            <label class="he-check">
+              <input type="checkbox" [checked]="rulers()" (change)="rulersChange.emit(checked($event))" />
+              Rulers
+            </label>
+          }
+        </section>
+      }
+      @default {
+        @if (headerFooter(); as state) {
+          <section>
+            <h3>Show</h3>
+            <div class="he-pair">
+              @for (item of parts; track item.part) {
+                <button
+                  type="button"
+                  class="he-btn"
+                  [attr.aria-pressed]="state[item.part]"
+                  (click)="partToggle.emit(item.part)"
+                >
+                  {{ item.name }}
+                </button>
+              }
+            </div>
+            <label class="he-check">
+              <input type="checkbox" [checked]="state.line" (change)="partToggle.emit('line')" />
+              {{ context() === 'footer' ? 'Line above' : 'Line below' }}
+            </label>
+            <div class="he-field">
+              Background
+              <app-color-menu label="Background" none="No background" [value]="state.background" (picked)="backgroundChange.emit($event)" />
+            </div>
+          </section>
+          <section>
+            <button type="button" class="he-btn he-danger" (click)="removeHeaderFooter.emit()">
+              <app-icon name="trash" [size]="16" />Remove {{ title().toLowerCase() }}
+            </button>
+          </section>
+        }
+      }
+    }
+
+    <section>
+      <h3>Fields</h3>
+      <p>Click to insert at the cursor, or drag onto the page. Preview fills them in.</p>
+      <div class="he-fields">
+        @for (field of fields(); track field.id) {
+          <button
+            type="button"
+            class="he-chip"
+            draggable="true"
+            (click)="insertField.emit(field)"
+            (dragstart)="fieldDrag.emit(field)"
+            (dragend)="fieldDrag.emit(null)"
+          >
+            {{ field.name }}
+          </button>
+        }
+      </div>
+    </section>
+  </div>
+</aside>

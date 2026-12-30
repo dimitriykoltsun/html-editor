@@ -1,0 +1,860 @@
+/* Интерфейс вокруг документа: шапка, тулбар, меню, линейки, нижняя панель телефона.
+   Стили самого документа — в html-editor.component.scss. */
+
+// ===== Tokens =====
+
+app-html-editor,
+.cdk-overlay-container {
+  --he-canvas-bg: #d3dddb;
+  --he-surface: #f6f9f8;
+  --he-text: #17302d;
+  --he-text-muted: #475c58;
+  --he-border: #b9c7c4;
+  --he-accent: #0b6b5e;
+  --he-selected: #d3e8e3;
+  --he-selected-hover: #c5dfd9;
+  --he-hover: #e9f1ef;
+  --he-danger: #a63a12;
+  --he-danger-bg: #f6e3d9;
+  --he-field: #e4eae8;
+  --he-field-border: #b3c2be;
+  --he-field-text: #2c4540;
+  --he-shadow: 0 1px 2px rgb(23 48 45 / 10%), 0 8px 24px rgb(23 48 45 / 16%);
+  --he-sheet-edge: #bcc9c6;
+  --he-sheet-shadow: 0 0 0 1px var(--he-sheet-edge), 0 3px 6px -1px rgb(23 48 45 / 14%);
+  --he-ui-font: 'Hanken Grotesk', system-ui, sans-serif;
+}
+
+:is(app-html-editor, .cdk-overlay-container) :is(button, input, a, [tabindex='0']):focus-visible {
+  outline: 2px solid var(--he-accent);
+  outline-offset: 2px;
+}
+
+app-html-editor {
+  display: block;
+  min-height: 100vh;
+  background: var(--he-canvas-bg);
+}
+
+// ===== Controls =====
+
+.he-icon-btn,
+.he-label-btn,
+.he-btn,
+.he-select,
+.he-primary {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: var(--he-text);
+  font: 500 14px/20px var(--he-ui-font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+
+  &:hover:not(:disabled) {
+    background: var(--he-hover);
+  }
+
+  &:active:not(:disabled) {
+    background: var(--he-selected);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.he-icon-btn {
+  flex: none;
+  width: 36px;
+  padding: 0;
+
+  &[aria-pressed='true'],
+  &[aria-expanded='true'] {
+    background: var(--he-selected);
+    color: var(--he-accent);
+
+    &:hover {
+      background: var(--he-selected-hover);
+    }
+  }
+}
+
+.he-label-btn {
+  padding: 0 10px;
+
+  &[aria-expanded='true'] {
+    background: var(--he-selected);
+    color: var(--he-accent);
+  }
+}
+
+.he-btn {
+  padding: 0 12px;
+  border-color: var(--he-border);
+  background: #fff;
+
+  &[aria-pressed='true'] {
+    border-color: var(--he-accent);
+    background: var(--he-selected);
+    color: var(--he-accent);
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--he-accent);
+  }
+}
+
+.he-danger {
+  color: var(--he-danger);
+
+  &.he-icon-btn:hover:not(:disabled),
+  &.he-btn:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--he-danger-bg);
+  }
+}
+
+.he-select {
+  justify-content: space-between;
+  padding: 0 8px 0 10px;
+  border-color: var(--he-border);
+  background: #fff;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  app-icon {
+    color: var(--he-text-muted);
+    transition: transform 0.12s;
+  }
+
+  &:hover:not(:disabled),
+  &[aria-expanded='true'] {
+    border-color: var(--he-accent);
+    background: #fff;
+  }
+
+  &[aria-expanded='true'] app-icon {
+    transform: rotate(180deg);
+  }
+}
+
+.he-primary {
+  height: 40px;
+  padding: 0 16px;
+  background: var(--he-accent);
+  color: #fff;
+  font-weight: 600;
+
+  &:hover:not(:disabled),
+  &:active:not(:disabled) {
+    background: #08564b;
+  }
+}
+
+.he-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--he-border);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--he-text);
+  font: 500 14px/20px var(--he-ui-font);
+
+  &:hover {
+    border-color: var(--he-accent);
+  }
+
+  &::placeholder {
+    color: var(--he-text-muted);
+    font-weight: 400;
+  }
+}
+
+// Флажок и переключатель рисуются здесь, чтобы не зависеть от вида в системе.
+:is(app-html-editor, .cdk-overlay-container) :is(input[type='checkbox'], input[type='radio']) {
+  flex: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid var(--he-text-muted);
+  border-radius: 4px;
+  background: #fff 50% / 14px no-repeat;
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+
+:is(app-html-editor, .cdk-overlay-container) input[type='checkbox']:checked {
+  border-color: var(--he-accent);
+  background-color: var(--he-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7.5l2.7 2.7L11 4.5'/%3E%3C/svg%3E");
+}
+
+:is(app-html-editor, .cdk-overlay-container) input[type='radio'] {
+  border-radius: 50%;
+
+  &:checked {
+    border: 5px solid var(--he-accent);
+  }
+}
+
+.he-drag-handle {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.he-link {
+  align-self: center;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--he-accent);
+  font: 600 14px/20px var(--he-ui-font);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.he-divider {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 8px;
+  background: var(--he-border);
+}
+
+.he-swatch {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgb(23 48 45 / 28%);
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--he-text);
+  }
+
+  &[aria-pressed='true'] {
+    outline: 2px solid var(--he-accent);
+    outline-offset: 1px;
+  }
+}
+
+// Диагональ — «без цвета».
+.he-swatch.he-no-fill {
+  background: linear-gradient(to top right, #fff 47%, var(--he-danger) 47% 53%, #fff 53%);
+}
+
+// ===== Menus =====
+
+.he-menu {
+  position: relative;
+}
+
+.he-drop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 4px;
+  border: 1px solid var(--he-border);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: var(--he-shadow);
+
+  > button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--he-text);
+    font: 500 14px/20px var(--he-ui-font);
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--he-hover);
+    }
+
+    &[aria-pressed='true'] {
+      background: var(--he-selected);
+      color: var(--he-accent);
+    }
+  }
+}
+
+.he-color-btn {
+  position: relative;
+
+  i {
+    position: absolute;
+    right: 8px;
+    bottom: 5px;
+    left: 8px;
+    height: 4px;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgb(23 48 45 / 25%);
+
+    &.empty {
+      background: #fff;
+    }
+  }
+
+  svg {
+    margin-bottom: 5px;
+  }
+}
+
+// ===== Dialogs =====
+
+.he-dialog {
+  min-width: min(400px, calc(100vw - 48px));
+  color: var(--he-text);
+  font: 400 14px/20px var(--he-ui-font);
+
+  > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 12px 12px 20px;
+    border-bottom: 1px solid var(--he-border);
+  }
+
+  h2.mat-mdc-dialog-title {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    font: 700 18px/24px var(--he-ui-font);
+    letter-spacing: 0;
+
+    &::before {
+      content: none;
+    }
+  }
+
+  small {
+    min-height: 18px;
+    margin-top: -8px;
+    color: var(--he-danger);
+    font: 400 13px/18px var(--he-ui-font);
+  }
+
+  > footer {
+    display: flex;
+    gap: 8px;
+    padding: 0 20px 20px;
+
+    .he-btn {
+      height: 40px;
+    }
+
+    .he-danger {
+      margin-left: auto;
+    }
+  }
+}
+
+.he-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 20px 20px;
+
+  label:not([for]) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--he-text-muted);
+  }
+}
+
+// ===== Header and toolbar =====
+
+.html-editor--chrome {
+  position: sticky;
+  top: 0;
+  z-index: 11111111; // выше меню внутри документа
+  background: var(--he-surface);
+  color: var(--he-text);
+  font-family: var(--he-ui-font);
+}
+
+.html-editor--bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--he-border);
+}
+
+.html-editor--title {
+  flex: 1;
+  min-width: 0;
+}
+
+.html-editor--export {
+  position: relative;
+  margin-left: 8px;
+
+  app-export-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+  }
+}
+
+.html-editor--head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 16px;
+  border-bottom: 1px solid var(--he-border);
+}
+
+// Ширина не зависит от подписи: иначе соседние кнопки сдвигаются.
+.html-editor--head app-select {
+  width: 132px;
+  margin-right: 4px;
+
+  &.html-editor--select-font {
+    width: 144px;
+  }
+
+  &.html-editor--select-size {
+    width: 80px;
+    margin-right: 0;
+  }
+}
+
+.table-constructor {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 1;
+  display: none;
+  padding: 10px;
+  border: 1px solid var(--he-border);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: var(--he-shadow);
+
+  &.show {
+    display: block;
+  }
+
+  .body {
+    display: flex;
+  }
+
+  .item {
+    display: block;
+    padding: 1px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .inside {
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--he-border);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+
+  .item.active .inside {
+    border-color: var(--he-accent);
+    background: var(--he-selected);
+  }
+
+  .foot {
+    display: flex;
+    justify-content: center;
+    padding-top: 8px;
+    font: 500 13px/18px var(--he-ui-font);
+  }
+}
+
+// ===== Canvas =====
+
+.html-editor--main-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--he-canvas-bg);
+}
+
+.html-editor--canvas-area {
+  display: flex;
+  flex-grow: 1;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px 16px 0;
+
+  > app-page-list,
+  > app-settings-panel {
+    position: sticky;
+    top: 118px; // шапка 56 + тулбар 51 + отступ
+    flex: none;
+  }
+
+  > app-settings-panel:not(.open) {
+    display: none;
+  }
+
+  > app-settings-panel.floating {
+    z-index: 11111112; // оторванная панель выше всего
+  }
+}
+
+// Свёрнутая панель: кнопка у нижнего края.
+.html-editor--tray {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 11111110;
+
+  .he-btn {
+    height: 40px;
+    padding: 0 14px;
+    box-shadow: var(--he-shadow);
+    font-family: var(--he-ui-font);
+  }
+}
+
+// «Table settings»: панель на мгновение отмечает себя рамкой.
+.html-editor--panel-found {
+  animation: he-panel-found 1.2s ease-out;
+}
+
+@keyframes he-panel-found {
+  0%,
+  60% {
+    outline: 2px solid var(--he-accent);
+  }
+
+  100% {
+    outline: 2px solid transparent;
+  }
+}
+
+// Широкий лист (A3) прокручивается сам, не сдвигая панели.
+.html-editor--sheet-scroll {
+  min-width: 0;
+  overflow-x: auto;
+  margin: 0 auto;
+  padding-bottom: 72px;
+}
+
+.html-editor--sheet {
+  display: grid;
+  grid-template: 22px auto / 22px auto;
+  gap: 4px;
+  width: fit-content;
+  margin: 0 auto;
+  padding-right: 13px; // место для тени листа
+
+  &.no-rulers {
+    grid-template: auto / auto;
+    gap: 0;
+    padding: 2px 13px 0;
+
+    .html-editor--edit-wrap-outer {
+      grid-area: 1 / 1;
+    }
+  }
+}
+
+.html-editor--ruler-x,
+.html-editor--ruler-y {
+  overflow: hidden;
+  color: var(--he-text-muted);
+  font: 400 11px/1 var(--he-ui-font);
+
+  span {
+    position: relative;
+    box-sizing: border-box;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.html-editor--ruler-x {
+  grid-area: 1 / 2;
+  display: flex;
+  width: 0;
+  min-width: 100%;
+
+  span {
+    width: 1cm;
+    margin-left: -0.5cm;
+    margin-right: 0.5cm;
+    background: linear-gradient(var(--he-border), var(--he-border)) 100% 50% / 1px 6px no-repeat;
+  }
+}
+
+.html-editor--ruler-y {
+  grid-area: 2 / 1;
+  height: 0;
+  min-height: 100%;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 40px; // = PAGE_GAP_PX
+    overflow: hidden;
+  }
+
+  span {
+    height: 1cm;
+    margin-top: -0.5cm;
+    margin-bottom: 0.5cm;
+    background: linear-gradient(var(--he-border), var(--he-border)) 50% 100% / 6px 1px no-repeat;
+  }
+}
+
+.html-editor--edit-wrap-outer {
+  grid-area: 2 / 2;
+  position: relative;
+}
+
+// Выделенный элемент: рамка не меняет размеры.
+.html-editor--edit-wrap .html-editor--selected {
+  outline: 2px solid var(--he-accent);
+  outline-offset: 1px;
+
+  &:is([type='header'], [type='footer']) {
+    outline-offset: -2px;
+  }
+}
+
+// ===== Preview =====
+
+.html-editor--preview-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--he-border);
+  background: var(--he-surface);
+  color: var(--he-text);
+  font: 400 15px/22px var(--he-ui-font);
+}
+
+app-preview {
+  display: block;
+}
+
+// ===== Narrower screens =====
+
+@media (max-width: 1439px) {
+  .html-editor--head .he-label-btn span {
+    display: none;
+  }
+
+  .html-editor--head .he-label-btn {
+    width: 36px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 1359px) {
+  .html-editor--canvas-area > app-page-list {
+    display: none;
+  }
+}
+
+@media (max-width: 1199px) {
+  .html-editor--head {
+    gap: 2px;
+
+    .he-divider {
+      margin: 0 4px;
+    }
+
+    app-select,
+    app-select.html-editor--select-font {
+      width: 106px;
+      margin-right: 2px;
+    }
+
+    app-select.html-editor--select-size {
+      width: 74px;
+    }
+  }
+
+  .html-editor--canvas-area > app-settings-panel {
+    position: fixed;
+    top: auto; // тулбар может занять две строки
+    right: 12px;
+    bottom: 12px;
+    z-index: 11111110;
+
+    .html-editor--panel {
+      box-shadow: var(--he-shadow);
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  .he-desktop,
+  .html-editor--head {
+    display: none;
+  }
+
+  .html-editor--bar {
+    gap: 0;
+    padding: 0 8px 0 16px;
+
+    .he-icon-btn,
+    .he-label-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+    }
+
+    .he-label-btn span {
+      display: none;
+    }
+  }
+
+  .html-editor--export {
+    margin-left: 4px;
+    position: static;
+
+    app-export-panel {
+      right: 16px;
+      top: 60px;
+    }
+
+    .he-primary {
+      height: 44px;
+    }
+  }
+
+  .html-editor--main-wrap {
+    background: #fff;
+  }
+
+  .html-editor--canvas-area {
+    padding: 0;
+
+    > app-settings-panel.open {
+      inset: auto 0 0;
+      top: auto;
+    }
+  }
+
+  .html-editor--sheet-scroll {
+    flex: 1;
+    padding-bottom: 88px;
+  }
+
+  .html-editor--sheet,
+  .html-editor--sheet.no-rulers {
+    display: block;
+    width: auto;
+    padding: 0;
+  }
+
+  .html-editor--edit-wrap {
+    min-height: calc(100vh - 160px);
+    box-shadow: none;
+  }
+
+  .html-editor--phone-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 11111109;
+    display: flex;
+    justify-content: space-around;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--he-border);
+    background: var(--he-surface);
+
+    .he-icon-btn {
+      width: 48px;
+      height: 48px;
+    }
+
+    .he-drop {
+      top: auto;
+      bottom: calc(100% + 10px);
+
+      > button {
+        min-height: 48px;
+      }
+    }
+  }
+
+  .html-editor--notice {
+    bottom: 76px;
+  }
+}
+
+// ===== Перетаскивание =====
+
+// Поле тащат из панели: видно, куда его можно положить. Только outline — размеры
+// текста во время перетаскивания не меняются.
+.html-editor--field-drag :is(.html-editor--content, .html-editor--inside-container, .table-cell > [contenteditable='true']) {
+  outline: 1px solid var(--he-accent);
+  outline-offset: 2px;
+}
+
+// Граница столбца: ручка строится в resizableGrid().
+.html-editor--edit-wrap .resize-element:hover {
+  border-right: 2px solid var(--he-accent);
+}
+
+.html-editor--column-drag,
+.html-editor--column-drag * {
+  cursor: col-resize !important;
+  user-select: none;
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- H for HTML; its right stem is a text cursor -->
+  <rect width="32" height="32" rx="7" fill="#0b6b5e"/>
+  <path fill="#ffffff" d="M6 6h4v8h8v4h-8v8H6z"/>
+  <path fill="#7fe3cd" d="M14 6h12v2h-4v16h4v2H14v-2h4V8h-4z"/>
+</svg>

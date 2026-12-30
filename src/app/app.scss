@@ -1,49 +1,25 @@
-:host {
+.title {
   display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-}
+  align-items: baseline;
+  gap: 12px;
+  white-space: nowrap;
 
-.demo-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 0.75rem 1.5rem;
-  border-bottom: 1px solid #e0e0e0;
-  background: #fff;
-
-  &__title {
-    h1 {
-      margin: 0;
-      font-size: 1.25rem;
-    }
-
-    p {
-      margin: 0.15rem 0 0;
-      font-size: 0.85rem;
-      color: #666;
-    }
-  }
-
-  &__badges {
-    display: flex;
-    gap: 0.5rem;
+  h1 {
     margin: 0;
-    padding: 0;
-    list-style: none;
+    font: 700 18px/24px var(--he-ui-font);
+  }
 
-    li {
-      padding: 0.2rem 0.6rem;
-      border-radius: 1rem;
-      background: #eef2ff;
-      color: #3949ab;
-      font-size: 0.8rem;
+  p {
+    margin: 0;
+    overflow: hidden;
+    color: var(--he-text-muted);
+    font: 400 14px/20px var(--he-ui-font);
+    text-overflow: ellipsis;
+  }
+
+  @media (max-width: 767px) {
+    p {
+      display: none;
     }
   }
-}
-
-.demo-main {
-  flex: 1;
 }

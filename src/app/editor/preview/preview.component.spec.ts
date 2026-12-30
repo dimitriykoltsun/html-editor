@@ -69,4 +69,11 @@ describe('PreviewComponent', () => {
       el.querySelector('.preview-page-content')?.textContent
     ).toContain('wrapped');
   });
+
+  it('эмитит rendered после построения страниц', () => {
+    let count = 0;
+    fixture.componentInstance.rendered.subscribe(() => count++);
+    render('<p>a</p>');
+    expect(count).toBe(1);
+  });
 });

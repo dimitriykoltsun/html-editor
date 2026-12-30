@@ -1,0 +1,89 @@
+@let current = state();
+@switch (current.kind) {
+  @case ('table') {
+    <button type="button" class="he-icon-btn" aria-label="Add row below" title="Add row below" (click)="tableAction.emit('row-below')">
+      <app-icon name="row-below" />
+    </button>
+    <button type="button" class="he-icon-btn" aria-label="Add column right" title="Add column right" (click)="tableAction.emit('column-right')">
+      <app-icon name="column-right" />
+    </button>
+    @if (table()?.canMerge) {
+      <button type="button" class="he-icon-btn" aria-label="Merge cells" title="Merge cells" (click)="tableAction.emit('merge')">
+        <app-icon name="merge" />
+      </button>
+    }
+    @if (table()?.canSplit) {
+      <button type="button" class="he-icon-btn" aria-label="Split cells" title="Split cells" (click)="tableAction.emit('split')">
+        <app-icon name="split" />
+      </button>
+    }
+    <app-color-menu label="Cell fill" icon="fill" none="No fill" [value]="table()?.fill ?? ''" (picked)="tableFill.emit($event)" />
+    <span class="he-divider"></span>
+    <button type="button" class="he-label-btn" (click)="more.emit()">
+      <app-icon name="settings" [size]="18" />Table settings
+    </button>
+  }
+  @case ('columns') {
+    @for (layout of layouts; track layout.type) {
+      <button
+        type="button"
+        class="he-icon-btn"
+        [attr.aria-label]="layout.name"
+        [title]="layout.name"
+        [attr.aria-pressed]="layout.type === current.layout"
+        (click)="layoutChange.emit(layout.type)"
+      >
+        <app-icon [name]="layout.icon" />
+      </button>
+    }
+    <span class="he-divider"></span>
+    <button
+      type="button"
+      class="he-icon-btn"
+      aria-label="Column borders"
+      title="Column borders"
+      [attr.aria-pressed]="current.border"
+      (click)="borderToggle.emit()"
+    >
+      <app-icon name="frame" />
+    </button>
+  }
+  @case ('line') {
+    <app-color-menu label="Line color" icon="fill" tone="text" none="Default color" [value]="current.color" (picked)="style('color', $event)" />
+    <app-select label="Line thickness" [options]="lineSizes" [value]="current.size" [placeholder]="current.size" (picked)="style('size', $event)" />
+  }
+  @case ('field') {
+    <span class="name">{{ current.name }}</span>
+    <button
+      type="button"
+      class="he-icon-btn"
+      aria-label="Bold field"
+      title="Bold"
+      [attr.aria-pressed]="current.bold"
+      (click)="style('bold', current.bold ? '' : '700')"
+    >
+      <app-icon name="bold" />
+    </button>
+    <app-color-menu label="Field text color" icon="color" tone="text" none="Default color" [value]="current.color" (picked)="style('color', $event)" />
+    <app-color-menu label="Field highlight" icon="highlight" none="No highlight" [value]="current.fill" (picked)="style('fill', $event)" />
+    <app-select class="font" label="Field font" [options]="fonts" [value]="current.font" [placeholder]="current.font" (picked)="style('font', $event + ', sans-serif')" />
+    <app-select label="Field font size" [options]="fieldSizes" [value]="current.size" [placeholder]="current.size" (picked)="style('size', $event)" />
+  }
+  @case ('break') {
+    <span class="name">Page break</span>
+  }
+}
+@if (current.kind !== 'media') {
+  <span class="he-divider"></span>
+}
+<button
+  type="button"
+  class="he-icon-btn he-danger"
+  [attr.aria-label]="'Delete ' + names[current.kind].toLowerCase()"
+  [title]="'Delete ' + names[current.kind].toLowerCase()"
+  (click)="remove.emit()"
+  (mouseenter)="removeHint.emit(true)"
+  (mouseleave)="removeHint.emit(false)"
+>
+  <app-icon name="trash" />
+</button>

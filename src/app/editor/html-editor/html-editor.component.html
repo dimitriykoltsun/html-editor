@@ -1,531 +1,372 @@
-<div [hidden]="previewState()" class="html-editor--main-wrap">
-  <div class="html-editor--head">
-    <div class="html-editor--head--section">
-      <div (clickOutside)="showParagraphFormat.set(false)" class="html-editor--drb-wrap-text-style">
+<div [hidden]="previewState()" class="html-editor--main-wrap" [class.html-editor--compact]="compact()">
+  <div class="html-editor--chrome" (mousedown)="keepCaret($event)">
+    <div class="html-editor--bar">
+      <div class="html-editor--title"><ng-content select="[editorTitle]" /></div>
+      <button type="button" class="he-icon-btn he-desktop" aria-label="Undo" title="Undo" (click)="exec('undo')">
+        <app-icon name="undo" />
+      </button>
+      <button type="button" class="he-icon-btn he-desktop" aria-label="Redo" title="Redo" (click)="exec('redo')">
+        <app-icon name="redo" />
+      </button>
+      <span class="he-divider he-desktop"></span>
+      <button
+        type="button"
+        class="he-icon-btn"
+        aria-label="Settings"
+        title="Settings"
+        [attr.aria-pressed]="panelOpen()"
+        (click)="panelOpen.update((v) => !v)"
+      >
+        <app-icon name="settings" />
+      </button>
+      <button type="button" class="he-label-btn html-editor--preview-btn" aria-label="Preview" (click)="showPreview()">
+        <app-icon name="eye" /><span>Preview</span>
+      </button>
+      <div class="html-editor--export" (clickOutside)="showExport.set(false)">
         <button
-          (click)="showParagraphFormat.update((v) => !v)"
-          [ngClass]="{ active: showParagraphFormat() }"
-          class="html-editor--item"
+          #exportButton
+          type="button"
+          class="he-primary html-editor--export-btn"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="showExport()"
+          [attr.aria-busy]="!!exporting()"
+          [disabled]="!!exporting()"
+          (click)="toggleExport()"
         >
-          {{ selectedParagraphFormat()?.lable || 'Normal' }}
-          <i class="material-icons"> expand_more </i>
+          <app-icon name="download" [size]="18" />{{ exporting() ? 'Exporting' : 'Export' }}
         </button>
-        @if (showParagraphFormat()) {
-          <div class="html-editor--drb">
-            @for (format of paragraphFormatList; track format) {
-              <div
-                class="html-editor--drb--item"
-                [ngClass]="{ active: selectedParagraphFormat()?.tag === format.tag }"
-              >
-                <button
-                  (click)="
-                    showParagraphFormat.set(false);
-                    selectedParagraphFormat.set(format);
-                    exec('removeFormat');
-                    exec('formatBlock', format.tag)
-                  "
-                  class="default-drb--item button"
-                >
-                  <div>
-                    @switch (format.tag) {
-                      @case ('h1') {
-                        <h1>{{ format.lable }}</h1>
-                      }
-                      @case ('h2') {
-                        <h2>{{ format.lable }}</h2>
-                      }
-                      @case ('h3') {
-                        <h3>{{ format.lable }}</h3>
-                      }
-                      @case ('h4') {
-                        <h4>{{ format.lable }}</h4>
-                      }
-                      @case ('h5') {
-                        <h5>{{ format.lable }}</h5>
-                      }
-                      @case ('h6') {
-                        <h6>{{ format.lable }}</h6>
-                      }
-                      @default {
-                        <div>{{ format.lable }}</div>
-                      }
-                    }
-                  </div>
-                </button>
-              </div>
-            }
-          </div>
-        }
-      </div>
-    </div>
-
-    <div class="html-editor--head--delimiter"></div>
-
-    <div class="html-editor--head--section">
-      <button
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        [ngClass]="{ active: currentFontWeight() }"
-        gloss="Bold"
-        (click)="currentFontWeight.update((v) => !v); exec('bold')"
-      >
-        <i class="material-icons"> format_bold </i>
-      </button>
-      <button
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        [ngClass]="{ active: currentItalic() }"
-        gloss="Italic"
-        (click)="currentItalic.update((v) => !v); exec('italic')"
-      >
-        <i class="material-icons"> format_italic </i>
-      </button>
-      <button
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        [ngClass]="{ active: currentUnderLine() }"
-        gloss="Underline"
-        (click)="currentUnderLine.update((v) => !v); exec('underline')"
-      >
-        <i class="material-icons"> format_underlined </i>
-      </button>
-      <button
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        [ngClass]="{ active: currentStrikeThrough() }"
-        gloss="Strike through"
-        (click)="currentStrikeThrough.update((v) => !v); exec('strikeThrough')"
-      >
-        <i class="material-icons"> strikethrough_s </i>
-      </button>
-    </div>
-
-    <div class="html-editor--head--delimiter"></div>
-    <div class="html-editor--head--section">
-      <div (clickOutside)="showDrbFontFamily.set(false)" class="html-editor--drb-wrap-text-style">
-        <button
-          (click)="showDrbFontFamily.update((v) => !v)"
-          [ngClass]="{ active: showDrbFontFamily() }"
-          class="html-editor--item"
-        >
-          {{ selectedFontFamily()?.lable || 'Manrope' }}
-          <i class="material-icons"> expand_more </i>
-        </button>
-        @if (showDrbFontFamily()) {
-          <div class="html-editor--drb">
-            @for (font of fontFamilyList; track font) {
-              <div
-                class="html-editor--drb--item"
-                [ngClass]="{ active: selectedFontFamily()?.value === font.value }"
-              >
-                <button
-                  (click)="
-                    showDrbFontFamily.set(false); selectedFontFamily.set(font); exec('fontName', font.value)
-                  "
-                  class="default-drb--item button"
-                >
-                  {{ font.lable }}
-                </button>
-              </div>
-            }
-          </div>
-        }
-      </div>
-    </div>
-
-    <div class="html-editor--head--delimiter"></div>
-
-    <div class="html-editor--head--section">
-      <div (clickOutside)="showDrbFontSize.set(false)" class="html-editor--drb-wrap-text-style">
-        <button
-          (click)="showDrbFontSize.update((v) => !v)"
-          [ngClass]="{ active: showDrbFontSize() }"
-          class="html-editor--item"
-        >
-          {{ selectedFontSize()?.lable || '14px' }}
-          <i class="material-icons"> expand_more </i>
-        </button>
-        @if (showDrbFontSize()) {
-          <div class="html-editor--drb">
-            @for (size of fontSizeList; track size) {
-              <div
-                class="html-editor--drb--item"
-                [ngClass]="{ active: selectedFontSize()?.value === size.value }"
-              >
-                <button
-                  (click)="
-                    showDrbFontSize.set(false); selectedFontSize.set(size); setFontSize(size.value)
-                  "
-                  class="default-drb--item button"
-                  [value]="size.value"
-                >
-                  {{ size.lable }}
-                </button>
-              </div>
-            }
-          </div>
-        }
-      </div>
-    </div>
-    <div class="html-editor--head--delimiter"></div>
-
-    <div class="html-editor--head--section">
-      <button
-        (click)="generatecol6('1:1')"
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        gloss="Page Separation"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 -960 960 960" width="24">
-          <path
-            d="M360-680v400-400Zm360 480v-560h120v560H720Zm-440 0v-560h400v560H280Zm-160 0v-560h120v560H120Zm240-80h240v-400H360v400Z"
+        @if (showExport()) {
+          <app-export-panel
+            (download)="exportFile($event)"
+            (print)="printDocument()"
+            (closed)="closeExport()"
           />
-        </svg>
-      </button>
-      <button
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        gloss="Horizontal Rule"
-        (click)="insertHorizontalRule()"
-      >
-        <i class="material-icons"> horizontal_rule </i>
-      </button>
+        }
+      </div>
     </div>
-    <div class="html-editor--head--delimiter"></div>
 
-    <div class="html-editor--head--section">
-      <button
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        id="html-editor--header-btn"
-        gloss="Header Document"
-        (click)="generateHeaderFooter('header')"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          xmlns:xlink="http://www.w3.org/1999/xlink"
-          width="20px"
-          height="18px"
-          viewBox="0 0 22 22"
-          version="1.1"
-        >
-          <g id="surface1">
-            <path
-              style="stroke: none; fill-rule: nonzero; fill: #666; fill-opacity: 1"
-              d="M 15.277344 0 L 4.214844 0 C 3.472656 0 2.867188 0.605469 2.867188 1.347656 L 2.867188 20.632812 C 2.867188 21.375 3.472656 21.980469 4.214844 21.980469 L 17.765625 21.980469 C 18.507812 21.980469 19.113281 21.375 19.113281 20.632812 L 19.113281 4.167969 Z M 15.597656 2.015625 L 17.277344 3.84375 L 15.597656 3.84375 Z M 17.980469 20.632812 C 17.980469 20.75 17.882812 20.847656 17.765625 20.847656 L 4.214844 20.847656 C 4.09375 20.847656 4 20.75 4 20.632812 L 4 1.347656 C 4 1.230469 4.09375 1.132812 4.214844 1.132812 L 14.464844 1.132812 L 14.464844 4.410156 C 14.464844 4.722656 14.71875 4.976562 15.03125 4.976562 L 17.980469 4.976562 Z M 13.660156 5.21875 L 5.210938 5.21875 L 5.210938 2.957031 L 13.660156 2.957031 C 13.660156 2.96875 13.660156 2.980469 13.660156 2.992188 Z M 13.660156 5.21875 "
-            />
-          </g>
-        </svg>
+    <div class="html-editor--head" role="toolbar" aria-label="Formatting">
+      <app-select
+        class="html-editor--select-format"
+        label="Paragraph style"
+        placeholder="Normal"
+        [options]="formatOptions"
+        [value]="selectedParagraphFormat()?.tag ?? 'p'"
+        (picked)="setParagraphFormat($event)"
+      />
+      <app-select
+        class="html-editor--select-font"
+        label="Font"
+        placeholder="Manrope"
+        [options]="fontOptions"
+        [value]="selectedFontFamily()?.value ?? ''"
+        (picked)="setFontFamily($event)"
+      />
+      <app-select
+        class="html-editor--select-size"
+        label="Font size"
+        [placeholder]="selectedFontSize()?.lable || '14px'"
+        [options]="sizeOptions"
+        [value]="selectedFontSize()?.value ?? ''"
+        (picked)="setFontSize($event)"
+      />
+      <span class="he-divider"></span>
+      <button type="button" class="he-icon-btn" aria-label="Bold" title="Bold" [attr.aria-pressed]="currentFontWeight()" (click)="exec('bold')">
+        <app-icon name="bold" />
+      </button>
+      <button type="button" class="he-icon-btn" aria-label="Italic" title="Italic" [attr.aria-pressed]="currentItalic()" (click)="exec('italic')">
+        <app-icon name="italic" />
+      </button>
+      <button type="button" class="he-icon-btn" aria-label="Underline" title="Underline" [attr.aria-pressed]="currentUnderLine()" (click)="exec('underline')">
+        <app-icon name="underline" />
+      </button>
+      <button type="button" class="he-icon-btn" aria-label="Strikethrough" title="Strikethrough" [attr.aria-pressed]="currentStrikeThrough()" (click)="exec('strikeThrough')">
+        <app-icon name="strike" />
+      </button>
+      <app-color-menu
+        label="Text color"
+        icon="color"
+        tone="text"
+        none="Default color"
+        [value]="currentColour()"
+        (picked)="setTextColor($event)"
+      />
+      <app-color-menu
+        label="Highlight color"
+        icon="highlight"
+        none="No highlight"
+        [value]="currentBackColour()"
+        (picked)="setHighlight($event)"
+      />
+      <span class="he-divider"></span>
+      <button type="button" class="he-icon-btn" aria-label="Align left" title="Align left" [attr.aria-pressed]="currentJustifyLeft()" (click)="exec('justifyLeft')">
+        <app-icon name="left" />
+      </button>
+      <button type="button" class="he-icon-btn" aria-label="Align center" title="Align center" [attr.aria-pressed]="currentJustifyCenter()" (click)="exec('justifyCenter')">
+        <app-icon name="center" />
+      </button>
+      <button type="button" class="he-icon-btn" aria-label="Align right" title="Align right" [attr.aria-pressed]="currentJustifyRight()" (click)="exec('justifyRight')">
+        <app-icon name="right" />
       </button>
       <button
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        id="html-editor--footer-btn"
-        gloss="Footer Document"
-        (click)="generateHeaderFooter('footer')"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          xmlns:xlink="http://www.w3.org/1999/xlink"
-          width="20px"
-          height="18px"
-          viewBox="0 0 22 22"
-          version="1.1"
-        >
-          <g id="surface1">
-            <path
-              style="stroke: none; fill-rule: nonzero; fill: #666; fill-opacity: 1"
-              d="M 15.277344 0 L 4.214844 0 C 3.472656 0 2.867188 0.605469 2.867188 1.347656 L 2.867188 20.632812 C 2.867188 21.375 3.472656 21.980469 4.214844 21.980469 L 17.765625 21.980469 C 18.507812 21.980469 19.113281 21.375 19.113281 20.632812 L 19.113281 4.167969 Z M 15.597656 2.015625 L 17.277344 3.84375 L 15.597656 3.84375 Z M 17.980469 20.632812 C 17.980469 20.75 17.882812 20.847656 17.765625 20.847656 L 4.214844 20.847656 C 4.097656 20.847656 4 20.75 4 20.632812 L 4 1.347656 C 4 1.230469 4.097656 1.132812 4.214844 1.132812 L 14.464844 1.132812 L 14.464844 4.410156 C 14.464844 4.722656 14.71875 4.976562 15.03125 4.976562 L 17.980469 4.976562 Z M 5.210938 16.808594 L 16.238281 16.808594 L 16.238281 19.070312 L 5.210938 19.070312 Z M 5.210938 16.808594 "
-            />
-          </g>
-        </svg>
-      </button>
-    </div>
-    <div class="html-editor--head--delimiter"></div>
-
-    <div class="html-editor--head--section">
-      <button
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        [ngClass]="{ active: currentOrderedList() }"
-        gloss="Ordered List"
+        type="button"
+        class="he-icon-btn"
+        aria-label="Numbered list"
+        title="Numbered list"
+        [attr.aria-pressed]="currentOrderedList()"
         (click)="currentOrderedList.update((v) => !v); insertList('num')"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="14" viewBox="0 0 17 14">
-          <path
-            [ngStyle]="{ fill: currentOrderedList() ? '#fff' : '#333' }"
-            fill-rule="nonzero"
-            d="M0 11.375h1.75v.438H.875v.874h.875v.438H0V14h2.625v-3.5H0v.875zM.875 3.5h.875V0H0v.875h.875V3.5zM0 6.125h1.575L0 7.962v.788h2.625v-.875H1.05l1.575-1.837V5.25H0v.875zM4.375.875v1.75h12.25V.875H4.375zm0 12.25h12.25v-1.75H4.375v1.75zm0-5.25h12.25v-1.75H4.375v1.75z"
-          />
-        </svg>
+        <app-icon name="ordered" />
       </button>
-
       <button
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        [ngClass]="{ active: currentUnorderedList() }"
-        gloss="Unordered List"
+        type="button"
+        class="he-icon-btn"
+        aria-label="Bulleted list"
+        title="Bulleted list"
+        [attr.aria-pressed]="currentUnorderedList()"
         (click)="currentUnorderedList.update((v) => !v); insertList('dot')"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="14" viewBox="0 0 18 14">
-          <path
-            [ngStyle]="{ fill: currentUnorderedList() ? '#fff' : '#333' }"
-            fill-rule="nonzero"
-            d="M1.4 5.6C.625 5.6 0 6.225 0 7c0 .775.625 1.4 1.4 1.4.775 0 1.4-.625 1.4-1.4 0-.775-.625-1.4-1.4-1.4zm0-5.6C.625 0 0 .625 0 1.4c0 .775.625 1.4 1.4 1.4.775 0 1.4-.625 1.4-1.4C2.8.625 2.175 0 1.4 0zm0 11.2c-.775 0-1.4.635-1.4 1.4 0 .765.635 1.4 1.4 1.4.765 0 1.4-.635 1.4-1.4 0-.765-.625-1.4-1.4-1.4zm2.8 2.333h13.067v-1.866H4.2v1.866zm0-5.6h13.067V6.067H4.2v1.866zm0-7.466v1.866h13.067V.467H4.2z"
-          />
-        </svg>
+        <app-icon name="unordered" />
       </button>
-    </div>
-
-    <div class="html-editor--head--delimiter"></div>
-
-    <div class="html-editor--head--section">
-      <button
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        gloss="Link"
-        (click)="createLink()"
+      <span class="he-divider"></span>
+      <div
+        class="he-menu none-blur"
+        (clickOutside)="showTableConstructor.set(false)"
+        (click)="showTableConstructor.update((v) => !v)"
       >
-        <i class="material-icons"> link </i>
-      </button>
-    </div>
-
-    <div class="html-editor--head--delimiter"></div>
-
-    <div class="html-editor--head--section">
-      <button
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        (click)="openDialog()"
-        gloss="Upload image"
-      >
-        <i class="material-icons html-editor--tooltip html-editor--icon-overlay">
-          insert_photo
-        </i>
-      </button>
-    </div>
-
-    <!-- <div class="html-editor--head--section">
-    <button class="html-editor--item html-editor--item-button html-editor--tooltip"
-      gloss="Upload video"
-      (click)="openDialog();showVideoDialog = true">
-      <i class="material-icons">
-        videocam
-      </i>
-    </button>
-  </div> -->
-
-    <div class="html-editor--head--delimiter"></div>
-
-    <div class="html-editor--head--section">
-      <button
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        [ngClass]="{ active: currentJustifyLeft() }"
-        gloss="Justify Left"
-        (click)="
-          currentJustifyLeft.update((v) => !v);
-          currentJustifyCenter.set(false);
-          currentJustifyRight.set(false);
-          exec('justifyLeft')
-        "
-      >
-        <i class="material-icons"> format_align_left </i>
-      </button>
-      <button
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        [ngClass]="{ active: currentJustifyCenter() }"
-        gloss="Justify Center"
-        (click)="
-          currentJustifyCenter.update((v) => !v);
-          currentJustifyRight.set(false);
-          currentJustifyLeft.set(false);
-          exec('justifyCenter')
-        "
-      >
-        <i class="material-icons"> format_align_center </i>
-      </button>
-      <button
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        [ngClass]="{ active: currentJustifyRight() }"
-        gloss="Justify Right"
-        (click)="
-          currentJustifyRight.update((v) => !v);
-          currentJustifyLeft.set(false);
-          currentJustifyCenter.set(false);
-          exec('justifyRight')
-        "
-      >
-        <i class="material-icons"> format_align_right </i>
-      </button>
-    </div>
-
-    <div class="html-editor--head--delimiter"></div>
-
-    <div class="html-editor--head--section">
-      <div (clickOutside)="showDrbFontColor.set(false)" class="pos-r">
         <button
-          class="html-editor--item html-editor--item-button html-editor--tooltip"
-          (click)="showDrbFontColor.update((v) => !v)"
-          gloss="Font color"
+          type="button"
+          class="he-label-btn"
+          id="tableBtn"
+          aria-label="Table"
+          title="Table"
+          aria-haspopup="true"
+          [attr.aria-expanded]="showTableConstructor()"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="17" height="18" viewBox="0 0 17 18">
-            <g fill="none" fill-rule="evenodd" transform="translate(0 -3)">
-              <text fill="#000" font-family="Roboto-Regular, Roboto" font-size="20">
-                <tspan x="0" y="21">A</tspan>
-              </text>
-              <circle
-                cx="12"
-                cy="16"
-                r="4"
-                [attr.fill]="currentColour() || '#666'"
-                stroke="#F5F5F5"
-                stroke-width="2"
-              />
-            </g>
-          </svg>
+          <app-icon name="table" [size]="18" /><span>Table</span>
         </button>
-        @if (showDrbFontColor()) {
-          <div class="html-editor--drb colors header">
-            @for (color of fontColorList; track color) {
-              <button
-                [ngStyle]="{ background: color.value }"
-                (click)="showDrbFontColor.set(false); exec('foreColor', color.value)"
-                class="html-editor--drb-wrap--item button"
-              ></button>
+        <div [class.show]="showTableConstructor()" class="table-constructor">
+          <div id="tableConstructorBody" #tableConstructorBody class="body">
+            @for (row of constructorData; track row; let i = $index) {
+              <div>
+                @for (col of row; track col; let j = $index) {
+                  <button
+                    type="button"
+                    [id]="'tableConstructorElement-' + (i + 1) + '-' + (j + 1)"
+                    #tableConstructorElement
+                    class="item none-blur"
+                    [attr.aria-label]="'Insert table: ' + (i + 1) + ' columns, ' + (j + 1) + ' rows'"
+                    (click)="generateTable($event)"
+                  >
+                    <div class="inside"></div>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+          <div class="foot"><span id="rows" #rows>0</span>&nbsp;×&nbsp;<span id="cols" #cols>0</span></div>
+        </div>
+      </div>
+      <button type="button" class="he-label-btn" aria-label="Image" title="Image" (click)="openDialog()">
+        <app-icon name="image" [size]="18" /><span>Image</span>
+      </button>
+      <button type="button" class="he-label-btn" aria-label="Columns" title="Columns" (click)="generatecol6('1:1')">
+        <app-icon name="columns" [size]="18" /><span>Columns</span>
+      </button>
+      <button type="button" class="he-label-btn" aria-label="Link" title="Link" (click)="createLink()">
+        <app-icon name="link" [size]="18" /><span>Link</span>
+      </button>
+      <button type="button" class="he-label-btn" aria-label="Page break" [title]="canBreakPage() ? 'Page break' : 'Page breaks work only in the page text'" [disabled]="!canBreakPage()" (click)="insertPageBreak()">
+        <app-icon name="page-break" [size]="18" /><span>Page break</span>
+      </button>
+      <button type="button" class="he-icon-btn" aria-label="Horizontal line" title="Horizontal line" (click)="insertHorizontalRule()">
+        <app-icon name="rule" />
+      </button>
+    </div>
+  </div>
+
+  <div class="html-editor--canvas-area">
+    @if (!compact() && pageSketches().length) {
+      <app-page-list
+        [pages]="pageSketches()"
+        [current]="currentPage()"
+        [ratio]="sheetSize().width / sheetSize().height"
+        (picked)="goToPage($event)"
+      />
+    }
+    <div class="html-editor--sheet-scroll">
+      <div class="html-editor--sheet" [class.no-rulers]="!rulers()">
+        @if (!compact() && rulers()) {
+          <div class="html-editor--ruler-x" aria-hidden="true">
+            @for (cm of rulerX(); track cm) {
+              <span>{{ cm || '' }}</span>
+            }
+          </div>
+          <div class="html-editor--ruler-y" aria-hidden="true">
+            @for (page of pageSketches(); track $index) {
+              <div [style.height.cm]="sheetSize().height">
+                @for (cm of rulerY(); track cm) {
+                  <span>{{ cm || '' }}</span>
+                }
+              </div>
             }
           </div>
         }
-      </div>
-      <div (clickOutside)="showDrbBackgroundColor.set(false)" class="pos-r">
-        <button
-          class="html-editor--item html-editor--item-button html-editor--tooltip"
-          (click)="showDrbBackgroundColor.update((v) => !v)"
-          gloss="Background color"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" width="17" height="18" viewBox="0 0 17 18">
-            <g fill="none" fill-rule="evenodd" transform="translate(0 -3)">
-              <text fill="#000" font-family="Roboto-Regular, Roboto" font-size="20">
-                <tspan x="0" y="21">A</tspan>
-              </text>
-              <circle
-                cx="12"
-                cy="16"
-                r="4"
-                [attr.fill]="currentBackColour() || '#fff'"
-                stroke="#666"
-                stroke-width="2"
-              />
-            </g>
-          </svg>
-        </button>
-        @if (showDrbBackgroundColor()) {
-          <div class="html-editor--drb colors header">
-            @for (color of fontColorList; track color) {
-              <button
-                [ngStyle]="{ background: color.value }"
-                (click)="showDrbBackgroundColor.set(false); exec('backcolor', color.value)"
-                class="html-editor--drb-wrap--item button"
-              ></button>
-            }
+        <div class="html-editor--edit-wrap-outer">
+          <div
+            class="html-editor--edit-wrap drop-target"
+            id="edit-wrap"
+            droppable="true"
+            [style.width]="compact() ? '100%' : sheetSize().width + 'cm'"
+            contenteditable="false"
+            #editableContainer
+            (drop)="onDrop($event)"
+            (dragover)="allowDrop($event)"
+          >
+            <div contenteditable="false"></div>
+            <div contenteditable="true" class="html-editor--inside-container"></div>
           </div>
-        }
-      </div>
-    </div>
-
-    <div class="html-editor--head--delimiter"></div>
-
-    <div
-      class="pos-r none-blur"
-      (clickOutside)="showTableConstructor.set(false)"
-      (click)="showTableConstructor.update((v) => !v)"
-    >
-      <button
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        id="tableBtn"
-        gloss="Table"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 -960 960 960" width="24">
-          <path
-            d="M360-240h440v-107H360v107ZM160-613h120v-107H160v107Zm0 187h120v-107H160v107Zm0 186h120v-107H160v107Zm200-186h440v-107H360v107Zm0-187h440v-107H360v107ZM160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Z"
-          />
-        </svg>
-      </button>
-      <div [ngClass]="{ show: showTableConstructor() }" class="table-constructor">
-        <div id="tableConstructorBody" #tableConstructorBody class="body">
-          @for (row of constructorData; track row; let i = $index) {
-            <div>
-              @for (col of row; track col; let j = $index) {
-                <button
-                  class="button"
-                  [id]="'tableConstructorElement-' + (i + 1) + '-' + (j + 1)"
-                  #tableConstructorElement
-                  class="item none-blur"
-                  (click)="generateTable($event)"
-                >
-                  <div class="inside"></div>
-                </button>
-              }
-            </div>
+          @if (objectState(); as state) {
+            <app-object-bar
+              [state]="state"
+              [table]="tableState()"
+              (tableAction)="runTableAction($event)"
+              (tableFill)="fillSelectedCells($event)"
+              (more)="revealPanel()"
+              (layoutChange)="setColumnsLayout($event)"
+              (borderToggle)="toggleColumnsBorder()"
+              (styleChange)="styleSelected($event)"
+              (remove)="removeSelected()"
+              (removeHint)="hintRemoval($event)"
+            />
           }
         </div>
-        <div class="foot"><span id="rows" #rows>0</span> x <span id="cols" #cols>0</span></div>
       </div>
     </div>
+    <app-settings-panel
+      [class.open]="panelOpen()"
+      [class.floating]="panelFloating()"
+      [context]="panel()"
+      [paragraph]="paragraph()"
+      [table]="tableState()"
+      [headerFooter]="headerFooter()"
+      [fields]="panelFields()"
+      [paper]="selectedPaperFormat().name"
+      [papers]="paperNames"
+      [orientation]="cropFormat()"
+      [hasHeader]="hasHeader()"
+      [hasFooter]="hasFooter()"
+      [rulers]="rulers()"
+      [floating]="panelFloating()"
+      [sheet]="compact()"
+      (lineHeightChange)="formatParagraph('lineHeight', $event)"
+      (spaceAfterChange)="formatParagraph('marginBottom', $event)"
+      (startsPageChange)="startOnNewPage($event)"
+      (paperChange)="setPaperName($event)"
+      (orientationChange)="cropFormat.set($event)"
+      (headerFooterToggle)="toggleHeaderFooter($event)"
+      (headerFooterEdit)="editHeaderFooter($event)"
+      (tableAction)="runTableAction($event)"
+      (tableStyleChange)="setActiveTableStyle($event)"
+      (fillChange)="fillSelectedCells($event)"
+      (borderToggle)="toggleSelectedBorder($event)"
+      (partToggle)="toggleHeaderFooterPart($event)"
+      (backgroundChange)="setHeaderFooterBackground($event)"
+      (removeHeaderFooter)="removeHeaderFooter(panel())"
+      (insertField)="insertField($event)"
+      (fieldDrag)="dragField($event)"
+      (rulersChange)="rulers.set($event)"
+      (undocked)="panelFloating.set(true)"
+      (docked)="dockPanel()"
+      (minimized)="hidePanel(true)"
+      (closed)="hidePanel(false)"
+    />
+  </div>
 
-    <div class="html-editor--head--delimiter"></div>
-
-    <div class="html-editor--head--section">
-      <button
-        class="html-editor--item html-editor--item-button html-editor--tooltip"
-        gloss="Show Preview"
-        (click)="showPreview()"
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 -960 960 960" width="24">
-          <path
-            d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-480H200v480Zm280-80q-82 0-146.5-44.5T240-440q29-71 93.5-115.5T480-600q82 0 146.5 44.5T720-440q-29 71-93.5 115.5T480-280Zm0-60q56 0 102-26.5t72-73.5q-26-47-72-73.5T480-540q-56 0-102 26.5T306-440q26 47 72 73.5T480-340Zm0-100Zm0 60q25 0 42.5-17.5T540-440q0-25-17.5-42.5T480-500q-25 0-42.5 17.5T420-440q0 25 17.5 42.5T480-380Z"
-          />
-        </svg>
+  @if (!panelOpen() && panelInTray() && !compact()) {
+    <div class="html-editor--tray" (mousedown)="keepCaret($event)">
+      <button type="button" class="he-btn" (click)="revealPanel()">
+        <app-icon name="settings" [size]="18" />{{ trayTitle() }}
       </button>
     </div>
-  </div>
-  <div class="html-editor--canvas-area">
-    <div class="html-editor--edit-wrap-outer">
-      <div
-        class="html-editor--edit-wrap drop-target"
-        id="edit-wrap"
-        droppable="true"
-        [ngStyle]="{ width: selectedPaperFormat()[cropFormat()] + 'cm' }"
-        contenteditable="false"
-        #editableContainer
-        (drop)="onDrop($event)"
-        (dragover)="allowDrop($event)"
-      >
-        <div contenteditable="false"></div>
-        <div contenteditable="true" class="html-editor--inside-container"></div>
-      </div>
-    </div>
-    <div class="html-editor--fields-panel">
-      <h4>Fields</h4>
-      @for (field of fieldsList; track field) {
-        <div
-          class="field-btn"
-          (dragstart)="catchDrop(field); showFieldBox(true)"
-          (dragend)="showFieldBox(false)"
-          draggable="true"
+  }
+
+  @if (compact()) {
+    <div class="html-editor--phone-bar" role="toolbar" aria-label="Formatting" (mousedown)="keepCaret($event)">
+      <div class="he-menu" (clickOutside)="showInsert.set(false)">
+        <button
+          type="button"
+          class="he-icon-btn"
+          aria-label="Insert"
+          aria-haspopup="true"
+          [attr.aria-expanded]="showInsert()"
+          (click)="showInsert.update((v) => !v)"
         >
-          <span class="material-symbols-outlined">
-            {{ field.icon }}
-          </span>
-          <div>
-            {{ field.name }}
+          <app-icon name="plus" />
+        </button>
+        @if (showInsert()) {
+          <div class="he-drop html-editor--insert-menu" (click)="showInsert.set(false)">
+            <button type="button" (click)="insertSmallTable()"><app-icon name="table" />Table</button>
+            <button type="button" (click)="openDialog()"><app-icon name="image" />Image</button>
+            <button type="button" (click)="createLink()"><app-icon name="link" />Link</button>
+            <button type="button" [disabled]="!canBreakPage()" (click)="insertPageBreak()"><app-icon name="page-break" />Page break</button>
+            <button type="button" (click)="insertHorizontalRule()"><app-icon name="rule" />Horizontal line</button>
+            <button type="button" (click)="panelOpen.set(true)"><app-icon name="settings" />Fields and settings</button>
           </div>
-        </div>
-      }
+        }
+      </div>
+      <button type="button" class="he-icon-btn" aria-label="Bold" [attr.aria-pressed]="currentFontWeight()" (click)="exec('bold')">
+        <app-icon name="bold" />
+      </button>
+      <button type="button" class="he-icon-btn" aria-label="Italic" [attr.aria-pressed]="currentItalic()" (click)="exec('italic')">
+        <app-icon name="italic" />
+      </button>
+      <button
+        type="button"
+        class="he-icon-btn"
+        aria-label="Bulleted list"
+        [attr.aria-pressed]="currentUnorderedList()"
+        (click)="currentUnorderedList.update((v) => !v); insertList('dot')"
+      >
+        <app-icon name="unordered" />
+      </button>
+      <button type="button" class="he-icon-btn" [attr.aria-label]="'Alignment: ' + alignment()" (click)="nextAlignment()">
+        <app-icon [name]="alignment()" />
+      </button>
+      <button type="button" class="he-icon-btn" aria-label="Undo" (click)="exec('undo')">
+        <app-icon name="undo" />
+      </button>
+      <button type="button" class="he-icon-btn" aria-label="Hide keyboard" (click)="hideKeyboard()">
+        <app-icon name="keyboard" />
+      </button>
     </div>
-  </div>
+  }
 </div>
-@if (previewState()) {
-  <div class="html-editor-footer">
-    <button mat-flat-button color="primary" (click)="back()">
-      <span> Back </span>
-    </button>
+<div class="html-editor--notice" role="status">{{ notice() }}</div>
+@if (exporting(); as kind) {
+  <div #exportStage class="html-editor--export-stage" aria-hidden="true" inert>
+    <app-preview
+      [content]="previewContent"
+      [paperFormat]="selectedPaperFormat()"
+      [orientation]="cropFormat()"
+      [paged]="kind === 'pdf'"
+      (rendered)="onExportReady(exportStage, kind)"
+    />
   </div>
 }
 @if (previewState()) {
+  <div class="html-editor--preview-bar">
+    <button type="button" class="he-btn" (click)="back()">
+      <app-icon name="back" [size]="18" />Back to editing
+    </button>
+    <strong>Preview</strong>
+  </div>
   <app-preview
-    [content]="content"
+    [content]="previewContent"
     [paperFormat]="selectedPaperFormat()"
     [orientation]="cropFormat()"
+    [style.zoom]="previewZoom()"
     (closePrev)="closePreview()"
-  >
-    <div preview></div>
-  </app-preview>
+    (rendered)="onPreviewRendered()"
+  />
 }

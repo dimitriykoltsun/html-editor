@@ -20,6 +20,12 @@ describe('HtmlEditorComponent', () => {
   let fixture: ComponentFixture<HtmlEditorComponent>;
   let component: HtmlEditorComponent;
 
+  const originalPrint = window.print;
+
+  afterEach(() => {
+    window.print = originalPrint;
+  });
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [HtmlEditorComponent],
@@ -78,7 +84,7 @@ describe('HtmlEditorComponent', () => {
     expect(component.content).toBe('<p>a</p>');
   });
 
-  it('renderPageBoundaries вставляет разделитель между блоками, не влезающими на одну страницу', () => {
+  it('renderPageBoundaries ставит разделитель вне текста, когда блоки не влезают на страницу', () => {
     const inside: HTMLElement = fixture.nativeElement.querySelector(
       '.html-editor--inside-container'
     );
@@ -90,9 +96,12 @@ describe('HtmlEditorComponent', () => {
     fakeRect(b1, 0, 700);
     fakeRect(b2, 700, 700);
     component.renderPageBoundaries();
-    const boundaries = inside.querySelectorAll('.html-editor--page-boundary');
+    const boundaries = fixture.nativeElement.querySelectorAll(
+      '.html-editor--page-layer > .html-editor--page-boundary'
+    );
     expect(boundaries.length).toBe(1);
-    expect(b1.nextElementSibling).toBe(boundaries[0]);
+    // Текст остаётся сплошным: разделитель нельзя удалить клавишами.
+    expect(b1.nextElementSibling).toBe(b2);
     expect(boundaries[0].querySelector('.html-editor--page-gap')).toBeTruthy();
   });
 
@@ -106,7 +115,9 @@ describe('HtmlEditorComponent', () => {
     fakeRect(inside.querySelector('#b2') as HTMLElement, 700, 700);
     component.renderPageBoundaries();
     component.renderPageBoundaries();
-    expect(inside.querySelectorAll('.html-editor--page-boundary').length).toBe(1);
+    expect(
+      fixture.nativeElement.querySelectorAll('.html-editor--page-boundary').length
+    ).toBe(1);
   });
 
   it('renderPageBoundaries на пустом/невысоком контенте не вставляет разделителей', () => {
@@ -192,13 +203,13 @@ describe('HtmlEditorComponent', () => {
         ?.textContent
     ).toBe('2');
     // клон header на стыке — страница 2
-    const cloneNumber = inside.querySelector(
+    const cloneNumber = editWrap.querySelector(
       '[data-hf-clone="header"] .pageNumber'
     );
     expect(cloneNumber?.textContent).toBe('2');
   });
 
-  it('клоны колонтитулов сохраняют маркеры-грипы, но не панель действий', () => {
+  it('клоны колонтитулов сохраняют маркеры-грипы', () => {
     const editWrap: HTMLElement =
       fixture.nativeElement.querySelector('#edit-wrap');
     editWrap.insertAdjacentHTML(
@@ -206,7 +217,6 @@ describe('HtmlEditorComponent', () => {
       '<div id="html-editor--header-block" type="header">' +
         '<div contenteditable="true" class="html-editor--content">h</div>' +
         '<div class="marker-b header-marker" contenteditable="false"></div>' +
-        '<div class="html-editor--header-actions" id="actions-html-editor--header-block"></div>' +
         '</div>'
     );
     const inside: HTMLElement = fixture.nativeElement.querySelector(
@@ -217,9 +227,8 @@ describe('HtmlEditorComponent', () => {
     fakeRect(inside.querySelector('#b1') as HTMLElement, 0, 700);
     fakeRect(inside.querySelector('#b2') as HTMLElement, 700, 700);
     component.renderPageBoundaries();
-    const clone = inside.querySelector('[data-hf-clone="header"]')!;
+    const clone = editWrap.querySelector('[data-hf-clone="header"]')!;
     expect(clone.querySelector('.header-marker')).toBeTruthy();
-    expect(clone.querySelector('.html-editor--header-actions')).toBeNull();
   });
 
   it('setInfoInChips резолвит f__page в маркер номера страницы', () => {
@@ -229,5 +238,130 @@ describe('HtmlEditorComponent', () => {
     component.setInfoInChips(host.querySelectorAll('[template-var]'), 'template-var');
     expect(host.querySelector('[data-page-number]')).toBeTruthy();
     expect(host.querySelector('[template-var]')).toBeNull();
+  });
+
+  it('printDocument: включает превью, печатает после rendered и возвращается по afterprint', () => {
+    const printSpy = vi.fn();
+    (window as { print: () => void }).print = printSpy;
+
+    const inside: HTMLElement = fixture.nativeElement.querySelector(
+      '.html-editor--inside-container'
+    );
+    inside.innerHTML = '<p>doc</p>';
+
+    component.printDocument();
+    expect(component.previewState()).toBe(true);
+    expect(printSpy).not.toHaveBeenCalled();
+
+    // detectChanges рендерит app-preview; его effect синхронно строит
+    // страницы и эмитит rendered → onPreviewRendered → window.print().
+    fixture.detectChanges();
+    expect(printSpy).toHaveBeenCalledTimes(1);
+
+    // Временный @page-стиль вставлен на время печати.
+    const pageStyle = document.head.querySelector('style[data-print-page-size]');
+    expect(pageStyle?.textContent).toContain('size: A4 portrait;');
+
+    window.dispatchEvent(new Event('afterprint'));
+    expect(component.previewState()).toBe(false);
+    expect(document.head.querySelector('style[data-print-page-size]')).toBeNull();
+  });
+
+  it('showPreview без printDocument не вызывает печать', () => {
+    const printSpy = vi.fn();
+    (window as { print: () => void }).print = printSpy;
+    component.showPreview();
+    fixture.detectChanges();
+    expect(printSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('HtmlEditorComponent: листы', () => {
+  let fixture: ComponentFixture<HtmlEditorComponent>;
+  let component: HtmlEditorComponent;
+  let inside: HTMLElement;
+
+  const boundaries = () =>
+    fixture.nativeElement.querySelectorAll('.html-editor--page-boundary').length;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [HtmlEditorComponent] }).compileComponents();
+    fixture = TestBed.createComponent(HtmlEditorComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    inside = fixture.nativeElement.querySelector('.html-editor--inside-container');
+  });
+
+  it('убирает лишние листы, когда документ стал короче', () => {
+    inside.innerHTML = '<p>1</p><p>2</p>';
+    // Контейнер растянут на весь лист, судить о длине текста по нему нельзя.
+    fakeRect(inside, 0, 5000);
+    fakeRect(inside.children[0] as HTMLElement, 0, 700);
+    fakeRect(inside.children[1] as HTMLElement, 700, 700);
+    component.renderPageBoundaries();
+    expect(boundaries()).toBe(1);
+
+    inside.children[1].remove();
+    component.renderPageBoundaries();
+    expect(boundaries()).toBe(0);
+  });
+
+  it('новый колонтитул сразу появляется на всех листах', async () => {
+    inside.innerHTML = '<p>1</p><p>2</p>';
+    fakeRect(inside.children[0] as HTMLElement, 0, 700);
+    fakeRect(inside.children[1] as HTMLElement, 700, 700);
+    component.renderPageBoundaries();
+    component.generateHeaderFooter('header');
+    // Пересчёт из-за другой правки может случиться раньше, чем сработает
+    // наблюдатель за колонтитулами.
+    component.renderPageBoundaries();
+    expect(fixture.nativeElement.querySelectorAll('[data-hf-clone="header"]').length).toBe(1);
+  });
+
+  it('разметка листов не попадает в модель', async () => {
+    let emitted: unknown;
+    component.registerOnChange((value: unknown) => (emitted = value));
+    inside.innerHTML = '<p>1</p><p>2</p>';
+    fakeRect(inside.children[0] as HTMLElement, 0, 700);
+    fakeRect(inside.children[1] as HTMLElement, 700, 700);
+    component.renderPageBoundaries();
+    inside.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(emitted).toBe('<p>1</p><p>2</p>');
+  });
+
+  it('клик под таблицей добавляет абзац, под текстом — нет', () => {
+    // jsdom не поддерживает команды редактирования.
+    (document as any).queryCommandValue = () => '';
+    const click = () =>
+      inside.dispatchEvent(new MouseEvent('click', { bubbles: true, clientY: 900 }));
+    inside.innerHTML = '<div class="table-container"></div>';
+    click();
+    expect(inside.lastElementChild!.tagName).toBe('P');
+    click();
+    expect(inside.children.length).toBe(2);
+    delete (document as any).queryCommandValue;
+  });
+
+  it('оборачивает текст без абзаца при открытии документа', () => {
+    component.writeValue('loose <b>text</b><p>next</p>');
+    expect(inside.innerHTML).toBe('<p>loose <b>text</b></p><p>next</p>');
+  });
+
+  it('при копировании отступы стыка не уходят в буфер обмена', async () => {
+    const style = document.querySelector<HTMLStyleElement>('style[data-page-layout]')!;
+    component.renderPageBoundaries();
+    let duringCopy: boolean | undefined;
+    inside.addEventListener('copy', () => (duringCopy = style.disabled));
+    inside.dispatchEvent(new Event('copy', { bubbles: true }));
+    expect(duringCopy).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(style.disabled).toBe(false);
+  });
+
+  it('убирает свои стили при уничтожении', () => {
+    const count = () => document.querySelectorAll('style[data-page-layout]').length;
+    const before = count();
+    fixture.destroy();
+    expect(count()).toBe(before - 1);
   });
 });

@@ -1,0 +1,47 @@
+.html-editor--object-bar {
+  position: absolute;
+  z-index: 10000000; // выше ручек таблицы, ниже шапки
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--he-border);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: var(--he-shadow);
+  color: var(--he-text);
+  font: 500 14px/20px var(--he-ui-font);
+
+  .name {
+    max-width: 140px;
+    overflow: hidden;
+    padding: 0 8px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  app-select {
+    width: 84px;
+
+    &.font {
+      width: 116px;
+    }
+  }
+
+  .he-divider {
+    margin: 0 4px;
+  }
+}
+
+@media (max-width: 767px) {
+  .html-editor--object-bar {
+    overflow-x: auto;
+
+    .he-icon-btn {
+      width: 44px;
+      height: 44px;
+    }
+  }
+}

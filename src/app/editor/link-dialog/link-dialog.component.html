@@ -1,0 +1,38 @@
+<form class="he-dialog" (ngSubmit)="save()">
+  <header appDragWindow=".cdk-overlay-pane">
+    <h2 mat-dialog-title>{{ data.editing ? 'Edit link' : 'Add link' }}</h2>
+    <button type="button" class="he-icon-btn" aria-label="Close" title="Close" mat-dialog-close>
+      <app-icon name="close" />
+    </button>
+  </header>
+  <div class="he-dialog-body">
+    <label>
+      Text
+      <input class="he-input" name="text" autocomplete="off" [(ngModel)]="text" />
+    </label>
+    <label>
+      Address
+      <input
+        class="he-input"
+        name="url"
+        placeholder="example.com"
+        autocomplete="off"
+        cdkFocusInitial
+        aria-describedby="link-address-hint"
+        [(ngModel)]="url"
+      />
+    </label>
+    <small id="link-address-hint">
+      @if (url().trim() && !href()) {
+        Use a web address, an email or a phone link
+      }
+    </small>
+  </div>
+  <footer>
+    <button type="submit" class="he-primary" [disabled]="!href()">Save</button>
+    <button type="button" class="he-btn" mat-dialog-close>Cancel</button>
+    @if (data.editing) {
+      <button type="button" class="he-btn he-danger" (click)="remove()">Remove link</button>
+    }
+  </footer>
+</form>

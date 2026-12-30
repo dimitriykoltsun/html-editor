@@ -1,14 +1,76 @@
-<div
-  class="dialog-wrap">
-  <h2 mat-dialog-title>Add image</h2>
-  <mat-dialog-content>
-    <mat-form-field class="example-full-width" style="width: 100%;">
-      <mat-label>Insert image url</mat-label>
-      <input matInput [(ngModel)]="imgURL">
-    </mat-form-field>
-  </mat-dialog-content>
-  <mat-dialog-actions>
-    <button mat-button [mat-dialog-close]="true" (click)="onButtonSave()">Save</button>
-    <button mat-button mat-dialog-close (click)="onButtonClick()">Close</button>
-  </mat-dialog-actions>
+<div class="he-dialog">
+  <header appDragWindow=".cdk-overlay-pane">
+    <h2 mat-dialog-title>Add image</h2>
+    <button type="button" class="he-icon-btn" aria-label="Close" title="Close" mat-dialog-close>
+      <app-icon name="close" />
+    </button>
+  </header>
+  <div class="he-dialog-body">
+    <label>
+      Image address
+      <input
+        class="he-input"
+        placeholder="https://example.com/photo.jpg"
+        cdkFocusInitial
+        autocomplete="off"
+        [(ngModel)]="imgURL"
+        [disabled]="!!selectedFile()"
+      />
+    </label>
+
+    <div
+      class="upload-dropzone"
+      [class.drag-over]="isDragOver()"
+      (click)="fileInput.click()"
+      (drop)="onDrop($event)"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+    >
+      @if (selectedFile(); as file) {
+        <div class="upload-preview">
+          <img [src]="file.dataUrl" alt="" class="upload-preview-img" />
+          <span class="upload-preview-name">{{ file.name }}</span>
+          <button
+            type="button"
+            class="upload-clear he-icon-btn"
+            aria-label="Remove selected file"
+            title="Remove"
+            (click)="clearFile(); $event.stopPropagation()"
+          >
+            <app-icon name="close" [size]="18" />
+          </button>
+        </div>
+      } @else {
+        <span class="upload-hint">
+          Drag &amp; drop image here or
+          <label
+            class="upload-browse"
+            for="upload-file-input"
+            (click)="$event.stopPropagation()"
+          >
+            browse
+          </label>
+        </span>
+      }
+      <!-- Живёт вне @if/@else, чтобы (a) оставаться в DOM и в tab-order в обоих
+           состояниях, (b) быть доступной как #fileInput всему шаблону дропзоны
+           для клика по пустой области (см. (click) на .upload-dropzone выше). -->
+      <input
+        #fileInput
+        id="upload-file-input"
+        type="file"
+        accept="image/*"
+        class="upload-input"
+        (click)="$event.stopPropagation()"
+        (change)="onFileSelected($event)"
+      />
+    </div>
+    @if (fileError()) {
+      <div class="upload-error" role="alert">{{ fileError() }}</div>
+    }
+  </div>
+  <footer>
+    <button type="button" class="he-primary" [mat-dialog-close]="true" [disabled]="!source" (click)="onButtonSave()">Add image</button>
+    <button type="button" class="he-btn" mat-dialog-close>Cancel</button>
+  </footer>
 </div>

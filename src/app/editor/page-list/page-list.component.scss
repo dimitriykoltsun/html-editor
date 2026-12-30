@@ -1,0 +1,57 @@
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100vh - var(--he-chrome-height, 110px) - 40px);
+  overflow-y: auto;
+  padding: 14px 16px;
+  border-radius: 6px;
+  background: var(--he-surface);
+}
+
+button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--he-text);
+  font: 500 13px/18px var(--he-ui-font);
+  cursor: pointer;
+}
+
+.sheet {
+  position: relative;
+  box-sizing: border-box;
+  width: 88px;
+  border: 1px solid var(--he-text-muted);
+  background: #fff;
+}
+
+svg {
+  position: absolute;
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+}
+
+rect {
+  fill: var(--he-border);
+
+  &.cell {
+    fill: none;
+    stroke: var(--he-border);
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+[aria-current] {
+  font-weight: 700;
+
+  .sheet {
+    outline: 2px solid var(--he-accent);
+    border-color: transparent;
+  }
+}

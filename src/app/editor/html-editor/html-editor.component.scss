@@ -3,18 +3,19 @@
    pushed the component-style bundle past Angular's anyComponentStyle build budget. */
 
 // ===== Palette =====
-$color-accent: #0085ff; // primary accent — active/hover states, links, borders, focus rings
+$color-accent: #0b6b5e; // primary accent — active/hover states, links, borders, focus rings
 $color-white: #fff; // white surfaces, button borders, icon fills
-$color-text: #333; // default icon/text color
+$color-text: #17302d; // default icon/text color
 $color-border: #dddddd; // light dividers/borders
-$color-danger: #ff5630; // delete/error/danger indicators
-$color-delete: #f44336; // delete-button hover/background
-$color-hover-bg: #f0f1ff; // header/footer button hover background, active layout icon bg
-$color-remove-bg: #efdada; // "to remove" table cell background
-$color-table-border: #dadada; // table cell borders
-$color-text-muted: #666; // muted icon/text color
+$color-danger: #a63a12; // delete/error/danger indicators
+$color-delete: #a63a12; // delete-button hover/background
+$color-hover-bg: #dcede9; // header/footer button hover background, active layout icon bg
+$color-remove-bg: #f6e3d9; // "to remove" table cell background
+$color-table-border: #ccd5d3; // table cell borders
+$color-column-border: #ccd5d3; // column frames
+$color-text-muted: #475c58; // muted icon/text color
 $color-tooltip-border: #e3e3e3; // tooltip border
-$color-active-border: #1b9fff; // active cell box-shadow / select-all hover border
+$color-active-border: #0b6b5e; // active cell box-shadow / select-all hover border
 
 // ===== Base / resets =====
 
@@ -24,10 +25,6 @@ $color-active-border: #1b9fff; // active cell box-shadow / select-all hover bord
 
 [hidden] {
     display: none !important;
-}
-
-app-html-editor button {
-    outline: none !important;
 }
 
 [data-placeholder]:empty:before {
@@ -41,7 +38,7 @@ app-html-editor button {
     color: #8d97a5;
 }
 
-.html-editor--edit-wrap h1,
+:is(.html-editor--edit-wrap, .preview-wrap) h1,
 h2,
 h3,
 h4,
@@ -50,13 +47,13 @@ h6 {
     font-family: Roboto, sans-serif;
 }
 
-.html-editor--edit-wrap ul li {
+:is(.html-editor--edit-wrap, .preview-wrap) ul li {
     padding: 0 !important;
     list-style-type: disc !important;
     margin-left: 10px !important;
 }
 
-.html-editor--edit-wrap ol li {
+:is(.html-editor--edit-wrap, .preview-wrap) ol li {
     padding: 0 !important;
     list-style-type: decimal !important;
     margin-left: 10px !important;
@@ -127,361 +124,41 @@ app-html-editor h6 {
     font-weight: bold;
 }
 
-// ===== Toolbar (head) =====
+// ===== Export stage & notices =====
 
-.html-editor--head {
-    display: flex;
-    align-items: center;
-    margin-bottom: 0px !important;
+// Документ для экспорта: измеряется как настоящий, но на экран не попадает.
+.html-editor--export-stage {
+    position: absolute;
+    left: -10000px;
+    top: 0;
+}
+
+.html-editor--notice {
     position: fixed;
-    top: 0;
-    background: white;
-    padding-top: 14px;
-    padding-bottom: 14px;
-    z-index: 112;
-    border-bottom: 1px solid #dee2e6;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    padding-left: 10px;
-    z-index: 11111111;
-    padding: 5px;
-    width: 100%;
-    box-shadow: 0 2px 10px 0 rgba(0, 0, 0, 0.1);
-}
-
-.html-editor--head--section {
-    display: flex;
-}
-
-.html-editor--head--delimiter {
-    display: block;
-    border-right: 1px solid $color-border;
-    height: 24px;
-    margin: 0 10px;
-}
-
-.html-editor--item {
-    background: none;
-    border: none;
-    outline: none;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    transition: all 0.2s;
-    width: 100%;
-    line-height: 25px;
-    font-size: 14px;
-    border-radius: 3px;
-}
-
-.html-editor--tooltip:hover:after {
-    background: $color-white;
-    border-radius: 5px;
-    border: 1px solid $color-tooltip-border;
-    box-shadow: 0 2px 3px rgba(0, 0, 0, .050980392156862744) !important;
-    bottom: -45px;
-    font-size: 12px;
-    color: $color-text;
-    content: attr(gloss);
-    padding: 5px 15px;
-    position: absolute;
-    z-index: 98;
-    white-space: nowrap;
-    width: fit-content;
-}
-
-.html-editor--tooltip:hover:before {
-    bottom: -9px;
-    content: "";
-    left: calc(50% - 0.218rem);
-    position: absolute;
-    z-index: 99;
-    height: 7px;
-    pointer-events: none;
-    width: 8px;
-    border-width: 8px;
-    border: solid transparent;
-    border-color: rgba(255, 255, 255, 0);
-    border-bottom-color: #3b9ef9;
-}
-
-.html-editor--item-button {
-    height: 22px;
-    width: 22px;
-    font-size: 11px;
-    padding: 0;
-    position: relative;
-    display: flex;
-    justify-content: center;
-    margin-right: 5px;
-}
-
-.html-editor--item-button:last-child {
-    margin-right: 0;
-}
-
-.html-editor--item-button .material-icons {
-    font-size: 20px;
-    color: $color-text-muted;
-}
-
-.html-editor--icon-overlay {
-    pointer-events: none;
-    position: absolute;
-}
-
-.html-editor--item-button[disabled] {
-    opacity: 0.3;
-    pointer-events: none;
-}
-
-.html-editor--item:hover {
-    background: #ebecf0;
-    color: black;
-    border-radius: 3px;
-}
-
-.html-editor--item-button.active {
-    background: #0085ff30;
-    color: $color-accent;
-}
-
-.html-editor--item-button.active svg path {
-    fill: $color-accent !important;
-}
-
-.html-editor--item-button.active svg g path {
-    fill: $color-accent !important;
-}
-
-.html-editor--item.active i {
-    color: $color-accent !important;
-}
-
-label.html-editor--item-button {
-    overflow: hidden;
-    margin-bottom: 0;
-    cursor: pointer;
-}
-
-.html-editor--item.html-editor--item-button.disabled {
-    pointer-events: none;
-    opacity: 0.4;
-}
-
-.html-editor--item.html-editor--item-button svg text {
-    fill: $color-text-muted !important;
-}
-
-.html-editor--item.html-editor--item-button:hover svg text {
-    fill: $color-text !important;
-}
-
-.html-editor--item.html-editor--item-button svg path {
-    fill: $color-text-muted !important;
-}
-
-.html-editor--item.html-editor--item-button:hover svg path {
-    fill: $color-text !important;
-}
-
-app-html-editor input[type=color] {
-    width: 20px;
-    height: 20px;
-    border: none;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    z-index: 11111112; // выше тулбара
+    max-width: calc(100vw - 32px);
+    padding: 10px 16px;
     border-radius: 4px;
-    background: none;
-}
-
-app-html-editor input[type=checkbox],
-app-html-editor input[type=radio] {
-    cursor: pointer;
-}
-
-app-html-editor input[type="color"]::-webkit-color-swatch-wrapper {
-    padding: 0;
-}
-
-app-html-editor input[type="color"]::-webkit-color-swatch {
-    border: solid 1px #999;
-    border-radius: 4px;
-    cursor: pointer;
-    width: 20px;
-}
-
-// ===== Dropdowns =====
-
-.html-editor--drb-wrap {
-    position: relative;
-    min-width: 150px;
-}
-
-.html-editor--drb-wrap-text-style {
-    position: relative;
-}
-
-.html-editor--drb {
-    box-sizing: border-box;
-    max-height: 90vh;
-    background: rgb(255, 255, 255);
-    overflow: visible;
-    padding: 4px 0px;
-    position: absolute;
-    z-index: 111;
-    left: 0;
-    top: calc(100% + 10px);
-    white-space: nowrap;
-    border-radius: 0;
-    box-shadow: 0 12px 24px 0 rgba(0, 0, 0, 0.1);
-}
-
-.html-editor--head .html-editor--drb.header {
-    left: -85px;
-}
-
-.html-editor--drb--item {
-    -webkit-box-align: center;
-    align-items: center;
-    box-sizing: border-box;
-    cursor: pointer;
-    display: flex;
-    background-color: rgb(255, 255, 255);
-    color: rgb(23, 43, 77);
-    fill: rgb(255, 255, 255);
-    width: auto;
-    border-radius: 0px;
-    flex: 0 0 auto;
-    text-decoration: none;
-    padding: 0 !important;
-    min-width: 100px;
-    font-size: 14px;
-}
-
-.html-editor--drb-Table-Template {
-    display: none;
-}
-
-.html-editor--drb--item-template .html-editor--chips-drb-item-value {
-    justify-content: flex-end;
-}
-
-.html-editor--drb--item-template {
-    position: relative;
-    padding: 8px 8px 8px 31px !important;
-}
-
-.html-editor--drb-Table-Template .html-editor--drb--item {
-    background: $color-white;
-    min-width: 135px;
-}
-
-.html-editor--drb--item-template:hover .html-editor--drb-Table-Template {
-    display: block;
-    position: absolute;
-    left: 100%;
-    top: 0;
-    box-shadow: 0 12px 24px 0 rgba(0, 0, 0, 0.1);
-}
-
-.html-editor--drb--item:hover {
-    background-color: rgb(244, 245, 247);
-    color: rgb(23, 43, 77);
-    fill: rgb(244, 245, 247);
-    text-decoration: none;
-}
-
-.html-editor--drb--item.active {
-    color: rgb(255, 255, 255);
-    background: $color-accent;
-}
-
-.html-editor--drb--item.active button {
+    background: $color-text;
     color: $color-white;
-}
-
-.html-editor--drb--item button {
-    background: none;
-    outline: none;
-    border: none;
-    display: block;
-    width: 100%;
-    height: 100%;
-    text-align: left;
-    padding: 8px;
-    display: flex;
     font-size: 14px;
-    align-items: center;
-    color: $color-text;
-    justify-content: space-between;
-}
 
-.html-editor--drb-wrap-text-style .html-editor--item .material-icons {
-    color: $color-text;
-}
-
-.html-editor--drb-wrap-text-style .html-editor--item {
-    padding: 0 5px;
-    font-size: 12px;
-}
-
-.html-editor--drb-wrap-text-style .html-editor--item.active {
-    background: $color-accent;
-    color: white;
-}
-
-.html-editor--drb-wrap--item {
-    min-height: 20px;
-    min-width: 20px;
-}
-
-.html-editor--drb.colors {
-    width: 204px;
-    flex-wrap: wrap;
-    display: flex;
-}
-
-.html-editor--drb.colors .html-editor--drb-wrap--item {
-    min-width: 30px;
-    min-height: 30px;
-    border: none;
-    margin: 2px;
-}
-
-.html-editor--drb.colors .html-editor--drb-wrap--item.hr {
-    min-width: 30px;
-    min-height: 30px;
-    width: 30px;
-    height: 30px;
-    border: none;
-    margin: 2px;
-}
-
-.html-editor--drb.html-editor--hide-actions {
-    width: unset !important;
-}
-
-.rect_color {
-    width: 15px !important;
-    min-width: 15px;
-    height: 15px;
-    min-height: 15px !important;
-    margin-right: 10px;
-    border-radius: 3px;
-    border: 1px solid;
-}
-
-.html-editor--drb-wrap-text-style .html-editor--item.active i {
-    color: $color-white !important;
-    background: $color-accent;
-}
-
-.color-picker-item {
-    padding: 8px !important;
-    font-size: 14px;
+    &:empty {
+        display: none;
+    }
 }
 
 // ===== Canvas & page =====
+
+// Тема задаёт body интервал 20px: строки крупного текста налезали бы друг на
+// друга. Доля от размера шрифта даёт те же 20px при 14px. В превью — то же самое.
+.html-editor--edit-wrap,
+.preview-wrap {
+    line-height: 1.4286;
+}
 
 .html-editor--inside-container:focus-visible {
     outline: none !important;
@@ -489,31 +166,11 @@ app-html-editor input[type="color"]::-webkit-color-swatch {
 
 .html-editor--inside-container {
     min-height: 15px;
-    word-break: break-all;
+    overflow-wrap: anywhere;
 }
 
 .html-editor--content {
     height: 100%;
-}
-
-.html-editor--main-wrap {
-    position: relative;
-    height: 100%;
-    overflow: auto;
-    min-height: 100vh;
-    min-width: fit-content;
-    display: flex;
-    flex-direction: column;
-    padding-bottom: 0px !important;
-}
-
-.html-editor--edit-wrap-outer {
-    position: relative;
-    width: fit-content;
-    margin: 0 0 0 10px !important;
-    display: flex;
-    justify-content: center;
-    height: auto;
 }
 
 .html-editor--edit-wrap {
@@ -523,20 +180,13 @@ app-html-editor input[type="color"]::-webkit-color-swatch {
     box-sizing: border-box;
     padding: 20px;
     position: relative;
-    box-shadow: 0 2px 10px 0 rgba(0, 0, 0, 0.1);
+    box-shadow: var(--he-sheet-shadow);
     background-color: #ffffff;
     cursor: text;
     display: flex;
     flex-direction: column;
     min-height: 28.5cm; // fallback до первого renderPageBoundaries()
-}
-
-.html-editor--m-b-65 {
-    margin-bottom: 65px !important;
-}
-
-.html-editor--edit-wrap.category-email {
-    min-height: calc(100vh - 305px);
+    overflow-anchor: none; // пересчёт листов не должен двигать прокрутку
 }
 
 .pageNumber-wrap {
@@ -549,10 +199,78 @@ app-html-editor input[type="color"]::-webkit-color-swatch {
     border: 1px dotted $color-tooltip-border;
 }
 
+// Ручной разрыв: в тексте его не видно, о нём говорит стык листов.
+// Не visibility: hidden: скрытый элемент Chrome при вводе считает отсутствующим,
+// вставляет разрыв не туда, а Backspace склеивает абзацы вокруг него.
 .break-page-line {
-    position: relative;
-    border-top: 1px dashed rgb(243, 126, 33);
+    height: 0;
+    margin: 0;
+    border: 0;
     break-after: page;
+}
+
+// На телефоне листов нет, поэтому место разрыва показывает линия с ярлыком.
+@media (max-width: 767px) {
+    .html-editor--edit-wrap .break-page-line {
+        --line: var(--he-border);
+        --label: var(--he-text-muted);
+        position: relative;
+        height: 0;
+        margin: 18px 0;
+        border: 0;
+        border-top: 1px solid var(--line);
+        overflow: visible;
+        cursor: pointer;
+
+        // Попасть мышью в линию толщиной 1px трудно: нажимается полоса вокруг неё.
+        &::before {
+            content: "";
+            position: absolute;
+            inset: -11px 0 -10px;
+        }
+
+        &::after {
+            content: "Page break";
+            position: absolute;
+            top: -11px;
+            left: 50%;
+            transform: translateX(-50%);
+            box-sizing: border-box;
+            height: 21px;
+            padding: 0 10px;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            background: #ffffff;
+            color: var(--label);
+            font: 500 12px/19px var(--he-ui-font);
+            white-space: nowrap;
+            transition: border-color 0.12s, color 0.12s;
+        }
+
+        &:hover {
+            --line: var(--he-accent);
+            --label: var(--he-accent);
+        }
+
+        &.html-editor--selected {
+            --line: var(--he-accent);
+            --label: #ffffff;
+            outline: none !important;
+
+            &::after {
+                background: var(--he-accent);
+            }
+        }
+
+        &.to_remove {
+            --line: var(--he-danger);
+            box-shadow: none !important;
+
+            &::after {
+                background: var(--he-danger);
+            }
+        }
+    }
 }
 
 @media print {
@@ -563,40 +281,105 @@ app-html-editor input[type="color"]::-webkit-color-swatch {
     }
 }
 
-// Межстраничный «стык листов»: in-flow разделитель, раздвигающий контент.
-// Создаётся в renderPageBoundaries(), вычищается stripPaginationArtifacts().
-// padding-top разделителю выставляется инлайном (компенсация недобора контента
-// страницы, чтобы зазор всегда лежал ровно на границе листа).
-.html-editor--page-boundary {
-    margin: 0 -20px; // на всю ширину листа поверх padding .html-editor--edit-wrap
+// Стык листов: слой поверх текста (renderPageBoundaries()), в документ не входит.
+// Место под стык в самом тексте создаёт PageLayout.
+.html-editor--page-layer {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 0;
+    z-index: 3; // выше текста, ниже меню ячеек (5) и мастер-колонтитулов (4)
+    cursor: default;
+}
 
-    // Клоны колонтитулов редактируемы и синхронизируются с мастером
-    // (syncHeaderFooterInstances). Классовые full-bleed маргины мастера
-    // здесь гасятся: разделитель уже растянут на всю ширину листа.
+.html-editor--page-boundary {
+    // Верх, высоту и --sheet-end (низ листа от верха стыка) задаёт редактор.
+    position: absolute;
+    left: 0;
+    right: 0;
+    background-color: #ffffff;
+
     .html-editor--page-boundary-clone {
+        position: absolute;
+        left: 0;
+        right: 0;
         margin: 0 !important;
         width: auto !important;
+        cursor: text;
+    }
+
+    .html-editor--page-boundary-clone[data-hf-clone='footer'] {
+        bottom: calc(100% - var(--sheet-end));
+    }
+
+    .html-editor--page-boundary-clone[data-hf-clone='header'] {
+        top: calc(var(--sheet-end) + 40px); // = PAGE_GAP_PX
     }
 }
 
+// Между листами виден холст. Полоса шире листа, чтобы закрыть его боковые тени;
+// нижний край верхнего листа и верхний край нижнего она рисует сама.
 .html-editor--page-gap {
+    --side: 12px;
+    position: absolute;
+    top: var(--sheet-end);
+    left: calc(var(--side) * -1);
+    right: calc(var(--side) * -1);
     height: 40px; // = PAGE_GAP_PX (page-metrics.ts)
-    background-color: #f3f3f3; // цвет канваса (.html-editor--canvas-area)
+    box-sizing: border-box;
+    background:
+        linear-gradient(var(--he-sheet-edge), var(--he-sheet-edge)) 50% 0 / calc(100% - var(--side) * 2 + 2px) 1px no-repeat,
+        linear-gradient(var(--he-sheet-edge), var(--he-sheet-edge)) 50% 100% / calc(100% - var(--side) * 2 + 2px) 1px no-repeat,
+        linear-gradient(rgb(23 48 45 / 14%), transparent) 50% 1px / calc(100% - var(--side) * 2) 5px no-repeat,
+        var(--he-canvas-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--he-text-muted);
+    font: 400 13px/20px var(--he-ui-font);
+
+    button {
+        height: 26px;
+        padding: 0 8px;
+        border: 0;
+        border-radius: 4px;
+        background: none;
+        color: var(--he-accent);
+        font: 600 13px/20px var(--he-ui-font);
+        cursor: pointer;
+        transition: background-color 0.12s;
+
+        &:hover {
+            background: var(--he-surface);
+        }
+    }
+}
+
+// Пустая часть строки таблицы, перенесённой на следующий лист.
+.html-editor--page-cover {
+    position: absolute;
+    left: 0;
+    right: 0;
+    background-color: #ffffff;
+}
+
+// Верх таблицы на новом листе: линия и копия шапки.
+.html-editor--page-table-start {
+    position: absolute;
+    top: 100%;
+    border-top: 1px solid $color-table-border;
+    pointer-events: none;
+
+    .table {
+        margin: -1px 0 0;
+        box-shadow: none !important;
+    }
 }
 
 // Мастер-footer — колонтитул последней страницы: прижат к низу листа
 // (edit-wrap — flex-колонка, min-height растянут до целого числа листов).
 .html-editor--edit-wrap > .html-editor--footer-block {
     margin-top: auto !important;
-}
-
-.html-editor--canvas-area {
-    display: flex;
-    justify-content: center;
-    background-color: #f3f3f3;
-    flex-grow: 1;
-    padding: 1rem 1rem 4.7rem;
-    margin-top: 35px;
 }
 
 // ===== Tables =====
@@ -612,7 +395,7 @@ app-html-editor .table tbody td {
 
 app-html-editor .table tbody td.active,
 app-html-editor .table tbody th.active {
-    background: aliceblue !important;
+    background: $color-hover-bg !important;
     box-shadow: inset 0px 0px 0px 1px $color-active-border;
     position: relative;
 }
@@ -629,17 +412,40 @@ app-html-editor .table tbody th.active.to_remove {
     box-shadow: inset 0px 0px 0px 1px $color-danger !important;
 }
 
-app-html-editortable .header-row tr:first-child td.to_remove {
+// Удаляется вся таблица: красятся и шапка, и ячейки со своей заливкой, и выбранные.
+app-html-editor .table-container.to_remove .table tbody :is(td, th),
+.html-editor--page-table-start.to_remove .table tbody :is(td, th) {
     background: $color-remove-bg !important;
-    box-shadow: inset 0px 0px 0px 1px $color-danger !important;
+    box-shadow: none !important;
 }
 
 .to_remove {
     background: $color-remove-bg !important;
-    box-shadow: inset 0px 0px 0px 1px $color-danger !important;
+}
+
+// Выбранный элемент удаляется целиком: краснеет рамка выделения вокруг него, а
+// не вторая внутри — её закрывало бы содержимое, и были бы видны только обрывки.
+.html-editor--edit-wrap .html-editor--selected.to_remove {
+    outline-color: $color-danger;
+
+    > .layout-col {
+        border-color: rgba($color-danger, 0.35);
+        outline-color: rgba($color-danger, 0.35);
+    }
+
+    :is(img, iframe, video) {
+        opacity: 0.55; // сквозь картинку виден красный фон
+    }
+
+    .html-editor--chips {
+        border-color: $color-danger;
+        background: $color-remove-bg;
+        color: $color-danger;
+    }
 }
 
 app-html-editor .table tbody .table-cell {
+    box-sizing: border-box; // высоту соседних ячеек задают по измеренной вместе с отступами
     padding: 0.5rem;
     display: block;
 }
@@ -647,13 +453,8 @@ app-html-editor .table tbody .table-cell {
 app-html-editor .table {
     margin-top: 10px;
     margin-bottom: 10px;
-    word-break: break-all;
+    overflow-wrap: anywhere;
     width: 100%;
-    box-shadow: 0 2px 6px rgb(0 0 0 / 16%) !important;
-}
-
-app-html-editor .table:first-child {
-    margin-top: 0px;
 }
 
 app-html-editor .table tbody td,
@@ -664,95 +465,6 @@ app-html-editor .table tbody th {
 
 app-html-editor .table-cell div {
     min-height: 22px;
-}
-
-.table-constructor {
-    position: absolute;
-    width: 175px;
-    background: white;
-    box-shadow: 1px 2px 4px #00000082;
-    display: none;
-}
-
-.table-constructor.show {
-    display: block;
-    z-index: 1;
-}
-
-.table-constructor .body {
-    display: flex;
-    flex-wrap: wrap;
-    padding: 6px;
-    padding-left: 14px;
-    padding-top: 10px;
-    padding-bottom: 3px;
-}
-
-.table-constructor .body .item {
-    width: 15px;
-    min-width: 15px;
-    height: 15px;
-    padding: 2px;
-    padding-left: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 !important;
-    margin-right: 0 !important;
-    padding: 0 !important;
-    border-radius: 0;
-    border: 1px;
-    background: none;
-}
-
-.table-constructor .body .item .inside {
-    width: 13px;
-    min-width: 13px;
-    height: 13px;
-    border: 1px solid #0000004d;
-    border-radius: 2px;
-    pointer-events: none;
-}
-
-.table-constructor .body .item.active .inside {
-    border: 1px solid #0089ff94;
-    background: #b9d8ff;
-}
-
-.table-constructor .foot {
-    text-align: center;
-    font-size: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #909090;
-    padding: 5px;
-    padding-top: 0;
-}
-
-.html-editor--table-delete {
-    width: 34px;
-    height: 36px;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    background: white;
-    border-radius: 5px;
-    left: calc(50% - 17px);
-    color: $color-text;
-    outline: none !important;
-}
-
-.html-editor--table-delete:hover {
-    color: $color-delete;
-
-    svg {
-        path {
-            fill: $color-delete;
-        }
-    }
 }
 
 body.table-container {
@@ -770,11 +482,11 @@ body.table-container {
 }
 
 app-html-editor table.header-row tr:first-child td {
-    background: rgb(244, 245, 247);
+    background: #eef2f1;
 }
 
 app-html-editor table.header-column tr td:first-child {
-    background-color: rgb(244, 245, 247);
+    background-color: #eef2f1;
 }
 
 .html-editor--table-edit {
@@ -799,7 +511,6 @@ app-html-editor table.header-column tr td:first-child {
     position: absolute;
     width: calc(100% + 2px);
     height: 10px;
-    outline: none !important;
     border: 1px solid $color-white;
     background: $color-accent;
     border-radius: 4px 4px 0 0;
@@ -876,7 +587,7 @@ app-html-editor table.header-column tr td:first-child {
 }
 
 .html-editor--table-edit-rows-item {
-    position: relative;
+    top: 0; // у объединённой ячейки содержимое стоит по центру
     width: 10px;
     height: 100% !important;
     left: -10px;
@@ -888,7 +599,6 @@ app-html-editor table.header-column tr td:first-child {
     top: -1px;
     position: absolute;
     width: 10px;
-    outline: none !important;
     border: 1px solid $color-white;
     height: calc(100% + 2px);
     background: $color-accent;
@@ -980,7 +690,6 @@ app-html-editor table.header-column tr td:first-child {
 .select-all {
     top: -10px;
     position: absolute;
-    outline: none !important;
     border: 1px solid $color-white;
     background: $color-accent;
     left: -10px;
@@ -1029,17 +738,8 @@ app-html-editor table.header-column tr td:first-child {
     display: none;
 }
 
-.html-editor--hide-actions .html-editor--cell-info-wrap {
-    display: none;
-}
-
 .html-editor--hide-actions .html-editor--table-edit-rows-item {
     display: none;
-}
-
-.html-editor--hide-actions .html-editor--drb--item {
-    display: none;
-    width: unset !important;
 }
 
 .html-editor--hide-actions tbody td.active {
@@ -1048,7 +748,7 @@ app-html-editor table.header-column tr td:first-child {
 }
 
 .html-editor--hide-actions tbody th.active {
-    background-color: rgb(244, 245, 247) !important;
+    background-color: #eef2f1 !important;
     box-shadow: none;
 }
 
@@ -1088,160 +788,6 @@ app-html-editor table.header-column tr td:first-child {
     display: none !important;
 }
 
-.table-button-wrap {
-    z-index: 99999;
-}
-
-.border--drb.column {
-    position: absolute;
-    top: -28px;
-    left: calc(50% + -9px);
-    display: none;
-    z-index: 111;
-}
-
-.border--drb.border--drb-row {
-    position: absolute;
-    left: -28px;
-    top: calc(50% - 7px);
-    display: none;
-    z-index: 111;
-}
-
-.html-editor--table-edit-delete.show+.border--drb {
-    display: block;
-}
-
-.border--drb .button {
-    background: white;
-    border: 1px solid $color-accent;
-    color: $color-accent;
-    border-radius: 4px;
-    display: flex;
-    align-items: center;
-    padding: 0px 4px;
-    justify-content: space-between;
-    padding-right: 0;
-    min-width: 47px;
-}
-
-.border--drb .button .material-icons {
-    font-size: 18px;
-}
-
-.html-editor--drb--borders {
-    box-shadow: rgba(9, 30, 66, 0.25) 0px 4px 8px -2px, rgba(9, 30, 66, 0.31) 0px 0px 1px;
-    box-sizing: border-box;
-    max-height: 90vh;
-    background: rgb(255, 255, 255);
-    border-radius: 3px;
-    overflow: auto;
-    padding: 4px 0px;
-    position: absolute;
-    z-index: 111;
-    left: 0;
-    top: calc(100% + 10px);
-    white-space: nowrap;
-    display: none;
-    align-items: center;
-    top: -6px;
-    left: 100%;
-}
-
-.border--drb:hover .html-editor--drb--borders {
-    display: flex;
-}
-
-.html-editor--drb--borders label input:checked~.material-icons {
-    color: $color-accent;
-}
-
-.html-editor--drb--borders label {
-    margin-bottom: 0;
-    display: flex;
-    padding: 0 5px;
-    cursor: pointer;
-    color: $color-text-muted;
-}
-
-.html-editor--drb--borders label:not(:last-child) {
-    margin-right: 5px;
-}
-
-.border--drb.border--drb-row .button {
-    min-width: 20px;
-    flex-direction: column;
-    padding: 0;
-}
-
-.border--drb.border--drb-row .html-editor--drb--borders {
-    top: 100%;
-    flex-direction: column;
-    left: 0px;
-}
-
-.border--drb.border--drb-row .html-editor--drb--borders label {
-    margin-right: 0;
-}
-
-.border--drb.border--drb-row .html-editor--drb--borders label:not(:last-child) {
-    margin-bottom: 5px;
-}
-
-.html-editor--table-actions {
-    display: flex;
-    align-items: center;
-    width: fit-content;
-    box-shadow: rgba(9, 30, 66, 0.25) 0px 4px 8px -2px, rgba(9, 30, 66, 0.31) 0px 0px 1px;
-    box-sizing: border-box;
-    max-height: 90vh;
-    background: rgb(255, 255, 255);
-    border-radius: 3px;
-    padding: 4px 5px;
-    margin: auto;
-    position: relative;
-}
-
-.setarator {
-    height: 35px;
-    border-left: 1px solid #dee2e6;
-    margin: 0 5px;
-}
-
-.html-editor--table-actions label {
-    margin: 0;
-    margin-right: 5px;
-}
-
-.html-editor--table-actions .default-drb--item {
-    justify-content: flex-start;
-}
-
-.html-editor--table-actions .material-icons {
-    font-size: 19px;
-}
-
-.html-editor--table-actions input~.material-icons {
-    visibility: hidden;
-}
-
-.html-editor--table-actions input:checked~.material-icons {
-    color: $color-accent;
-    visibility: unset;
-}
-
-/* overrides earlier .html-editor--table-delete — cascade-dependent, do not merge */
-.html-editor--table-delete {
-    width: 37px;
-    justify-content: center;
-    padding: 5px;
-}
-
-/* overrides earlier .html-editor--table-delete:hover — cascade-dependent, do not merge */
-.html-editor--table-delete:hover {
-    color: $color-delete;
-}
-
 app-html-editor .table tbody td.html-editor--hide-bottom,
 app-html-editor .table tbody th.html-editor--hide-bottom {
     border-bottom: none !important;
@@ -1262,92 +808,31 @@ app-html-editor .table tbody th.html-editor--hide-right {
     border-right: none !important;
 }
 
-.table-options-wrap {
-    position: absolute;
-    left: calc(50% - 101px);
-    padding-bottom: 0;
-}
-
-.table-options-wrap-break {
-    position: absolute;
-    left: calc(50% - 24px);
-    padding-bottom: 0;
-}
-
-app-html-editor .table tbody td .html-editor--drb.overflow-v.show.left-side {
-    right: calc(100% + 5px);
-    top: -35px;
-    left: unset;
-}
-
-app-html-editor .table tbody td .html-editor--drb.left-side {
-    top: -5px;
-    right: 100%;
-    position: absolute;
-    left: unset;
-}
-
 .html-editor--hide-actions table tbody tr:hover td:first-child {
-    border-left: 2.5px solid $color-accent !important;
+    box-shadow: inset 2px 0 0 $color-accent;
 }
 
-#html-editor--table-options {
-    color: $color-text !important;
-}
-
-app-html-editor table.table-template-1 {
-    box-shadow: 0 2px 6px rgb(0 0 0 / 16%) !important;
-}
-
-app-html-editor table.table-template-1 tr td {
-    border: none !important;
+app-html-editor table.table-template-1 tr td,
+app-html-editor table.table-template-2 tr td {
+    border-right-color: transparent !important;
+    border-left-color: transparent !important;
 }
 
 app-html-editor table.table-template-1 tr:nth-child(odd) {
-    background: #f8f8f8 !important;
-    color: $color-text;
-    /* text-align: center; */
-}
-
-app-html-editor table.table-template-1 tr:first-child:hover td:first-child {
-    border-left: none;
-}
-
-app-html-editor table.table-template-1 tr:first-child td {
-    background: #e5e5e5e6;
-    color: $color-text;
-    font-weight: 500;
-    border-bottom: 1px solid #b2b2b2 !important;
-}
-
-app-html-editor table.table-template-2 {
-    box-shadow: 0 2px 6px rgb(0 0 0 / 16%) !important;
-}
-
-app-html-editor .table-container table.table-template-2 tbody tr:hover {
-    background: #eeefff !important;
-}
-
-app-html-editor table.table-template-2 tr td {
-    border: none !important;
+    background: #f5f6f6;
 }
 
 app-html-editor table.table-template-2 tr:nth-child(odd) {
-    background: $color-hover-bg !important;
-    color: $color-text;
+    background: #eff5fd;
 }
 
-app-html-editor table.table-template-2 tr:hover td:first-child {
-    border-left: none;
-}
-
-app-html-editor table.table-template-2 tr:first-child:hover td:first-child {
-    border-left: none;
+app-html-editor table.table-template-1 tr:first-child td {
+    background: #e4e8e7;
+    font-weight: 500;
 }
 
 app-html-editor table.table-template-2 tr:first-child td {
-    background: #8088f0;
-    color: $color-text;
+    background: #cfe0f5;
     font-weight: 500;
 }
 
@@ -1392,14 +877,6 @@ app-html-editor .img-wrap {
     position: relative;
 }
 
-.image-options-wrap {
-    position: absolute;
-    left: calc(50% - 24px);
-    padding-bottom: 0;
-    z-index: 99999999;
-    bottom: -50px;
-}
-
 video {
     max-width: 100%;
     max-height: 100%;
@@ -1414,9 +891,9 @@ video {
     z-index: 2;
 }
 
-.image:hover {
-    box-shadow: 0 2px 10px -1px rgb(0 0 0 / 20%), 0 1px 5px 0 rgb(0 0 0 / 14%), 0 1px 4px 0 rgb(0 0 0 / 12%);
-    opacity: .7;
+.html-editor--edit-wrap .image:hover {
+    outline: 1px solid $color-accent;
+    outline-offset: 1px;
 }
 
 // ===== Chips & fields =====
@@ -1424,255 +901,37 @@ video {
 .html-editor--chips-wrap {
     display: inline-flex;
     position: relative;
-    padding: 0 0 0 8px;
+    align-items: center;
+    padding: 0 22px 0 7px;
+    border: 1px solid var(--he-field-border);
     border-radius: 4px;
-    background: $color-white;
-    color: $color-accent;
-    margin-right: 10px;
-    border: 1px solid $color-accent;
-    align-items: center;
-}
-
-.html-editor--chips-wrap:hover {
-    color: #0085ffe8;
-    border: 1px solid #0085ffd1;
-    transition: all .2s ease-in-out;
-}
-
-.html-editor--chips {
-    margin-right: 0px;
-}
-
-.html-editor--chips-icon .material-icons {
-    font-size: 22px;
-}
-
-.html-editor--chips-icon {
-    background: none;
-    border: none;
-    outline: none !important;
-    width: unset;
-    height: unset;
-    padding: 0;
-    line-height: unset;
-    display: flex;
-    color: $color-accent;
-}
-
-.html-editor--chips-drb {
-    box-shadow: rgba(9, 30, 66, 0.25) 0px 4px 8px -2px, rgba(9, 30, 66, 0.31) 0px 0px 1px;
-    box-sizing: border-box;
-    max-height: 90vh;
-    background: rgb(255, 255, 255);
-    border-radius: 3px;
-    overflow: auto;
-    padding: 4px 0px;
-    position: absolute;
-    z-index: 99999999;
-    left: 0;
-    top: calc(100% + 10px);
-    white-space: nowrap;
-    display: none;
-    width: fit-content !important;
-    font-size: 14px;
-    font-style: normal;
-}
-
-.html-editor--chips-drb.show {
-    display: block;
-}
-
-.html-editor--chips-drb-item {
-    align-items: center;
-    box-sizing: border-box;
-    display: flex;
-    background-color: rgb(255, 255, 255);
-    color: $color-text;
-    fill: rgb(255, 255, 255);
-    width: auto;
-    max-width: 300px;
-    border-radius: 0px;
-    flex: 0 0 auto;
-    text-decoration: none;
-    padding: 8px 12px 7px;
-    /* merged from duplicate .html-editor--chips-drb-item blocks (non-overlapping props) */
-    position: relative;
-    font-weight: normal;
-}
-
-.html-editor--chips-drb-item-name {
-    min-width: 120px;
-    font-weight: bold;
-    text-align: start;
-}
-
-/* overrides earlier .html-editor--chips-drb — cascade-dependent, do not merge */
-.html-editor--chips-drb {
-    overflow: visible;
-}
-
-.html-editor--chips-drb-item-value {
-    display: flex;
-    align-items: center;
-    width: 100% !important;
-    justify-content: space-between;
-    padding-left: 5px;
-}
-
-.html-editor--chips-drb-item-value .material-icons {
-    font-size: 18px;
-}
-
-.html-editor--chips-drb-item .html-editor--drb {
-    top: 0;
-    left: 100%;
-    display: none;
-}
-
-.html-editor--chips-drb-item:hover .html-editor--drb {
-    display: block;
-}
-
-.html-editor--chips-drb-item:hover .html-editor--drb.colors {
-    display: flex;
-}
-
-.html-editor--chips-drb-item .html-editor--drb .html-editor--drb-wrap--item {
-    display: block;
-    background: no-repeat;
-    border: none;
-    padding: 5px 10px;
-    width: 100%;
-}
-
-.html-editor--chips-drb-item .html-editor--drb .html-editor--drb-wrap--item:hover {
-    background-color: #f4f5f7;
-    color: $color-text;
-    fill: #f4f5f7;
-    text-decoration: none;
-}
-
-.field-btn {
-    display: flex;
-    padding: 0.5rem;
+    background: var(--he-field);
+    color: var(--he-field-text);
     cursor: pointer;
+    transition: border-color 0.12s;
 
-    > div {
-        margin-left: 0.5rem;
+    // Стрелка: у поля есть настройки. Рисуется стилем, чтобы не быть в документе.
+    &::after {
+        content: "";
+        position: absolute;
+        top: calc(50% - 5px);
+        right: 8px;
+        width: 5px;
+        height: 5px;
+        border: solid currentcolor;
+        border-width: 0 1.5px 1.5px 0;
+        transform: rotate(45deg);
     }
 
     &:hover {
-        background: #f1f1f1;
-    }
-}
-
-.html-editor--fields-panel {
-    padding: 0.5rem;
-    margin-left: 16px;
-    background-color: $color-white;
-    min-width: 300px;
-
-    h4 {
-        margin: 0 0 1rem;
-        padding-left: 0.5rem;
+        border-color: currentcolor;
     }
 }
 
 // ===== Header / footer / markers =====
 
-.html-editor--header-actions-inside,
-.html-editor--footer-actions-inside {
-    display: flex;
-    align-items: center;
-    border-right: 1px solid $color-border;
-}
-
-.html-editor--header-actions-inside button,
-.html-editor--footer-actions-inside button {
-    padding: 0;
-    border: none;
-    width: 30px;
-    height: 30px;
-    color: $color-text;
-    background: $color-white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0 2px;
-}
-
-.html-editor--header-actions button:hover,
-.html-editor--footer-actions button:hover {
-    background: $color-hover-bg;
-    color: $color-accent;
-    svg {
-        path {
-            fill: $color-accent;
-        }
-    }
-}
-
-.html-editor--footer-actions button {
-    background: $color-hover-bg;
-    color: $color-accent;
-}
-
-/* overrides earlier .html-editor--footer-actions button (background/color) — cascade-dependent, do not merge */
-.html-editor--header-actions button,
-.html-editor--footer-actions button {
-    margin: 0 2px;
-    padding: 0;
-    border: none;
-    width: 30px;
-    height: 30px;
-    color: $color-text;
-    background: $color-white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-}
-
 .doted-border {
     border: 2px dotted $color-border;
-}
-
-.doted-border-header {
-    border-bottom: 2px dotted $color-border !important;
-}
-
-.doted-border-footer {
-    border-top: 2px dotted $color-border !important;
-}
-
-.doc-header-layouts-button-tooltip,
-.doc-footer-layouts-button-tooltip {
-    position: absolute;
-    top: -30px;
-    font-size: 12px;
-    padding: 5px 10px;
-    white-space: nowrap;
-    display: none;
-    color: $color-text;
-    background: $color-white;
-    border-radius: 5px;
-    border: 1px solid $color-tooltip-border;
-    box-shadow: 0 2px 3px rgba(0, 0, 0, .050980392156862744) !important;
-}
-
-.doc-header-layouts-button-tooltip::before,
-.doc-footer-layouts-button-tooltip::before {
-    top: 100%;
-    content: " ";
-    height: 8px;
-    left: calc(50% - 3px);
-    pointer-events: none;
-    position: absolute;
-    width: 8px;
-    border-width: 8px;
-    border: solid transparent;
-    border-color: rgba(255, 255, 255, 0);
-    border-top-color: #3b9ef9;
 }
 
 .marker-t {
@@ -1755,8 +1014,10 @@ video {
     display: block;
 }
 
-.html-editor--header-block:hover {
-    border: dashed 1px #c0c0c0;
+.html-editor--edit-wrap .html-editor--header-block:hover,
+.html-editor--edit-wrap .html-editor--footer-block:hover {
+    outline: 1px dashed $color-column-border;
+    outline-offset: -1px;
 }
 
 .html-editor--header-block {
@@ -1784,35 +1045,10 @@ video {
     z-index: 4;
 }
 
-.html-editor--footer-actions {
-    position: absolute;
-    bottom: 104%;
-    left: calc(50% - 107px);
-    background: $color-white;
-    display: flex;
-    padding: 5px;
-    box-shadow: rgb(9 30 66 / 25%) 0px 4px 10px -2px, rgb(9 30 66 / 31%) 0px 0px 5px;
-}
-
-.html-editor--header-actions {
-    position: absolute;
-    top: 104%;
-    left: calc(50% - 107px);
-    background: $color-white;
-    display: flex;
-    padding: 5px;
-    box-shadow: rgb(9 30 66 / 25%) 0px 4px 10px -2px, rgb(9 30 66 / 31%) 0px 0px 5px;
-}
-
-.html-editor--header-actions-inside .doc-layouts-button,
-.html-editor--footer-actions-inside .doc-layouts-button {
-    border: none;
-    outline: none;
-    background: transparent;
-    padding: 0;
-    width: 30px;
-    height: 30px;
-    position: relative;
+// Линия — только верхняя граница; остальные прозрачны, чтобы размер не менялся.
+:is(.html-editor--edit-wrap, .preview-wrap) hr:not(.break-page-line) {
+    border: 1px solid transparent;
+    border-top-color: #8c9a97;
 }
 
 // ===== Rows & actions =====
@@ -1822,202 +1058,77 @@ video {
     display: flex;
     margin-top: 10px;
     margin-bottom: 20px;
-    word-break: break-all;
+    overflow-wrap: anywhere;
+
+    // Колонки делят ширину строки за вычетом промежутков между ними.
+    --columns-gap: 20px;
+
+    &[type='1:1:1'],
+    &[type='1:2:1'] {
+        --columns-gap: 40px;
+    }
+
+    > .layout-col {
+        box-sizing: border-box; // interactjs пишет в width размер вместе с рамкой
+    }
+
+    > .layout-col ~ .layout-col {
+        margin-left: 20px;
+    }
 }
 
 .html-editor--col-6 {
-    border: 2px solid $color-border;
+    border: 1px solid $color-column-border;
     border-radius: 4px;
-    padding: 15px;
-    max-width: calc(50% - 20px);
+    padding: 16px;
+    max-width: calc((100% - var(--columns-gap, 0px)) * 6 / 12);
     width: 100%;
     min-width: 100px;
     position: relative;
 }
 
 .html-editor--col-3 {
-    border: 2px solid $color-border;
+    border: 1px solid $color-column-border;
     border-radius: 4px;
-    padding: 15px;
-    max-width: 25%;
+    padding: 16px;
+    max-width: calc((100% - var(--columns-gap, 0px)) * 3 / 12);
     width: 100%;
     min-width: 100px;
     position: relative;
 }
 
 .html-editor--col-4 {
-    border: 2px solid $color-border;
+    border: 1px solid $color-column-border;
     border-radius: 4px;
-    padding: 15px;
-    max-width: calc((100% / 3) - (40px / 3));
+    padding: 16px;
+    max-width: calc((100% - var(--columns-gap, 0px)) * 4 / 12);
     width: 100%;
     min-width: 100px;
     position: relative;
 }
 
 .html-editor--col-9 {
-    border: 2px solid $color-border;
+    border: 1px solid $color-column-border;
     border-radius: 4px;
-    padding: 15px;
-    max-width: calc(75% - 20px);
+    padding: 16px;
+    max-width: calc((100% - var(--columns-gap, 0px)) * 9 / 12);
     width: 100%;
     min-width: 100px;
     position: relative;
 }
 
-.html-editor--cell-info-wrap {
-    position: absolute;
-    top: 10px;
-    right: 5px;
-    z-index: 5;
-}
-
-.html-editor--cell-info-button {
-    border: 1px solid $color-accent;
-    background: $color-white;
-    padding: 0;
-    display: flex;
-    width: 20px;
-    height: 20px;
-    align-items: center;
-    justify-content: center;
-    border-radius: 4px;
-}
-
-.html-editor--cell-info-wrap .html-editor--drb {
-    left: calc(100% + 10px);
-    top: -35px;
-    display: none;
-}
-
-.html-editor--cell-info-wrap .html-editor--drb.show {
-    display: block;
-}
-
-.html-editor--cell-info-button .material-icons {
-    font-size: 18px;
-    color: $color-accent;
-}
-
-.html-editor--row-actions {
-    background-color: white;
-    border-radius: 3px;
-    box-shadow: rgba(9, 30, 66, 0.31) 0px 0px 1px, rgba(9, 30, 66, 0.25) 0px 4px 8px -2px;
-    padding: 4px 8px;
-    display: flex;
-    line-height: 1;
-    align-items: center;
-    position: absolute;
-    bottom: -42px;
-    left: calc(50% - 125px);
-}
-
-.html-editor--row-actions-inside {
-    display: flex;
-    align-items: center;
-    border-right: 1px solid $color-border;
-}
-
-.html-editor--row-actions button {
-    display: flex;
-    padding: 2px;
-    background: none;
-    border: none;
-    outline: none !important;
-    margin: 0 5px;
-    height: 22px;
-    width: 22px;
-    align-items: center;
-    justify-content: center;
-}
-
-.html-editor--row-actions button.doc-layouts-button.active {
-    color: $color-white;
-    fill: $color-white;
-    background: #42526e;
-    border-radius: 4px;
-    width: 30px;
-    height: 30px;
-}
-
-.html-editor--row-actions button .html-editor--row-actions-icon {
-    display: flex;
-    font-size: 21px;
-    color: $color-text !important;
-}
-
-.html-editor--cell-info-wrap .html-editor--drb.overflow-v {
-    overflow: visible;
-}
-
-.html-editor--cell-info-wrap .default-drb--item .material-icons {
-    font-size: 20px;
-    color: $color-text;
-}
-
-.html-editor--cell-info-wrap .html-editor--drb.colors {
-    display: none;
-    top: -7px;
-    left: calc(100%);
-    position: absolute;
-}
-
-.html-editor--cell-info-wrap .html-editor--drb.colors button {
-    width: 30px;
-    height: 30px;
-}
-
-.html-editor--cell-info-wrap .html-editor--drb--item {
-    position: relative;
-}
-
-.html-editor--cell-info-wrap .html-editor--drb--item:hover .html-editor--drb.colors {
-    display: flex;
-}
-
+// Рамка скрыта цветом: её место в раскладке остаётся.
 .toogle-layout-border {
-    border: 2px solid #ffffff00;
+    border-color: transparent;
 }
 
-.html-editor--main-wrap i:hover.html-editor--row-actions-icon.active-delete-icon {
-    color: $color-danger !important;
-}
-
-.html-editor--main-wrap i:hover.html-editor--row-actions-icon.active-border-icon {
-    color: $color-accent !important;
-}
-
-.html-editor--main-wrap i.html-editor--row-actions-icon.active-border-icon {
-    color: $color-accent !important;
-}
-
-app-html-editor .delete-btn:hover {
-    color: $color-danger !important;
-}
-
-app-html-editor .active-layout-icon {
-    color: $color-accent !important;
-    background: $color-hover-bg;
-    path {
-        fill: $color-accent;
-    }
+// Границы колонок без рамки видны, пока с ними работают.
+.html-editor--edit-wrap .html-editor--row:is(:hover, .html-editor--selected) > .toogle-layout-border {
+    outline: 1px dashed $color-column-border;
+    outline-offset: -1px;
 }
 
 // ===== Preview & misc =====
-
-.html-editor-footer {
-    width: 100%;
-    position: fixed;
-    padding: 10px 20px;
-    bottom: 0;
-    z-index: 10;
-    background-color: $color-white;
-    box-shadow: 0 2px 10px 0 rgba(0, 0, 0, 0.1);
-
-    .mat-flat-button.mat-primary {
-        background-color: #183dc2;
-    }
-}
 
 // ===== Demo shell =====
 // (no demo-shell-specific rules currently live in this file: .html-editor--canvas-area

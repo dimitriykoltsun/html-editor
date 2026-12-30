@@ -1,10 +1,74 @@
-:host ::ng-deep .dialog-wrap {
-    min-width: 370px;
-    min-height: 230px;
+:host ::ng-deep .upload-dropzone {
+    border: 1.5px dashed #8fa39f;
+    border-radius: 4px;
+    padding: 16px;
+    text-align: center;
+    color: #475c58;
+    cursor: pointer; // весь блок открывает выбор файла, не только слово "browse"
+    transition: border-color 0.15s, background-color 0.15s;
+    min-height: 300px;
+    min-width: min(400px, 70vw);
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    .mat-form-field-label {
-        color: #fff !important;
+    margin-bottom: 2px;
+    align-items: center;
+    justify-content: center;
+    &:hover,
+    &.drag-over {
+        border-color: #0b6b5e;
     }
+    &.drag-over {
+        background: #e9f1ef;
+    }
+
+    // .upload-input is visually hidden via clip-rect, so it has no paintable
+    // box for the browser to draw its own focus outline on — show it on the
+    // whole dropzone instead when the hidden input has keyboard focus.
+    // &:focus-within {
+    //     outline: 2px solid #0085ff;
+    //     outline-offset: 2px;
+    // }
+}
+
+:host ::ng-deep .upload-browse {
+    color: #0b6b5e;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+:host ::ng-deep .upload-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+:host ::ng-deep .upload-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+:host ::ng-deep .upload-preview-img {
+    max-height: 120px;
+    max-width: 160px;
+    object-fit: contain;
+}
+
+:host ::ng-deep .upload-preview-name {
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+:host ::ng-deep .upload-error {
+    color: #a63a12;
+    font-size: 12px;
+    margin-top: 6px;
 }
